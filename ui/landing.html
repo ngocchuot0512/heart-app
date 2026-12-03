@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioScreen — Sàng lọc &amp; theo dõi nguy cơ tim mạch</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Cấu hình bảng màu y tế chuyên nghiệp cho CardioScreen
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0F4C81',
+              navyDark: '#0A3357',
+              teal: '#0D9488',
+              tealDark: '#0F766E',
+              coral: '#DC2626',
+              amber: '#D97706',
+              surface: '#F8FAFC',
+              ink: '#0F172A',
+              muted: '#475569',
+            }
+          },
+          boxShadow: {
+            'glass': '0 16px 40px -14px rgba(15, 76, 129, 0.14), 0 4px 14px -4px rgba(15, 23, 42, 0.06)',
+            'card': '0 10px 26px -10px rgba(15, 23, 42, 0.08)',
+            'cta': '0 12px 26px -8px rgba(13, 148, 136, 0.42)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Nền y tế sáng rõ và lưới nhẹ */
+   
+
+    #authModal {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    .medical-bg {
+      background-image:
+        radial-gradient(circle at 10% 12%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(15, 76, 129, 0.09) 0%, transparent 44%),
+        linear-gradient(to right, rgba(15, 76, 129, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 76, 129, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+    }
+
+    /* Glassmorphism tinh tế */
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Hiệu ứng ánh kính lướt qua (glass sheen) */
+    .glass-sheen {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-sheen::after {
+      content: "";
+      position: absolute;
+      top: -45%;
+      left: -135%;
+      width: 65%;
+      height: 190%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 35%,
+        rgba(255, 255, 255, 0.52) 50%,
+        rgba(255, 255, 255, 0.08) 65%,
+        transparent 100%
+      );
+      transform: skewX(-22deg);
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .glass-sheen:hover::after {
+      left: 165%;
+    }
+
+    @keyframes glassSweep {
+      0%, 70% { left: -135%; }
+      92%, 100% { left: 165%; }
+    }
+
+    .glass-sweep-auto::after {
+      animation: glassSweep 6.5s ease-in-out infinite;
+    }
+
+    /* Chuyển trang mượt mà */
+    .page-view {
+      animation: pageFadeIn 0.32s ease;
+    }
+
+    @keyframes pageFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Vòng chỉ báo phần trăm (%) SVG */
+    .risk-ring {
+      transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    
+  </style>
+</head>
+
+<body class="medical-bg min-h-dvh flex flex-col antialiased selection:bg-teal-100 selection:text-teal-950">
+
+  <!-- Vùng hiển thị thông báo nổi (Toast) -->
+  <!-- Đặt ở đầu trang, ngay dưới thanh điều hướng -->
+<div id="toastArea" class="fixed top-20 inset-x-4 z-[10000] flex flex-col items-center gap-2.5 pointer-events-none"></div>
+
+  <!-- THANH ĐIỀU HƯỚNG ĐA TRANG (HEADER) -->
+  <header class="sticky top-0 z-40 glass-surface border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 lg:h-[72px] gap-3">
+
+        <!-- Logo thương hiệu -->
+        <button type="button" onclick="navigateTo('overview')" class="flex items-center gap-2.5 text-left shrink-0 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0F4C81] to-[#0D9488] text-white flex items-center justify-center shadow-md glass-sheen">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+              <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-lg font-extrabold tracking-tight text-[#0F4C81]">CardioScreen</span>
+              <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-[#0D9488] border border-teal-200/80">
+                Đa trang
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden md:block leading-none mt-0.5">Sàng lọc &amp; theo dõi nguy cơ tim mạch</p>
+          </div>
+        </button>
+
+        <!-- Menu chuyển đổi 7 trang trên màn hình lớn -->
+        <nav id="desktopNav" class="hidden xl:flex items-center gap-1 text-sm font-semibold" aria-label="Chuyển trang chính">
+          <button type="button" data-nav="overview" onclick="navigateTo('overview')" class="nav-pill px-3 py-2 rounded-xl transition">Tổng quan</button>
+          <button type="button" data-nav="assess" onclick="navigateTo('assess')" class="nav-pill px-3 py-2 rounded-xl transition">Sàng lọc</button>
+          <button type="button" data-nav="result" onclick="navigateTo('result')" class="nav-pill px-3 py-2 rounded-xl transition">Kết quả</button>
+          <button type="button" data-nav="history" onclick="navigateTo('history')" class="nav-pill px-3 py-2 rounded-xl transition">Lịch sử</button>
+          <button type="button" data-nav="profile" onclick="navigateTo('profile')" class="nav-pill px-3 py-2 rounded-xl transition">Hồ sơ</button>
+          <button type="button" data-nav="knowledge" onclick="navigateTo('knowledge')" class="nav-pill px-3 py-2 rounded-xl transition">Kiến thức</button>
+        </nav>
+
+        <!-- Trạng thái phiên & nút mở menu trên màn hình nhỏ hơn -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Khi CHƯA đăng nhập -->
+          <div id="headerGuestActions" class="flex items-center gap-2">
+            <button type="button" onclick="openAuthModal('login')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#0F4C81] bg-white hover:bg-slate-50 border border-slate-200 transition">
+              Đăng nhập
+            </button>
+            <button type="button" onclick="openAuthModal('register')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#0F4C81] hover:bg-[#0A355B] transition shadow-sm glass-sheen">
+              Đăng ký
+            </button>
+          </div>
+
+          <!-- Khi ĐÃ đăng nhập -->
+          <div id="headerUserActions" class="hidden items-center gap-2">
+            <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50/90 text-teal-900 border border-teal-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+              <span id="headerSessionText" class="max-w-[165px] truncate"></span>
+            </div>
+            <button type="button" onclick="signOutDemoSession()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+              Đăng xuất
+            </button>
+          </div>
+          <button type="button" id="headerLogoutBtn" onclick="signOutDemoSession()" class="hidden items-center px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700 transition">
+            Đăng xuất
+          </button>
+          <button type="button" onclick="navigateTo('assess')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#0F4C81] to-[#0D9488] hover:opacity-95 shadow-cta transition glass-sheen">
+            <span>Sàng lọc ngay</span>
+          </button>
+
+          <button type="button" onclick="toggleMobileNav()" aria-label="Mở menu trang" class="xl:hidden p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh điều hướng 7 trang cho tablet / mobile -->
+      <div id="mobileNavDrawer" class="hidden xl:hidden pb-4 pt-2 border-t border-slate-200/70">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm font-semibold">
+          <button type="button" data-nav="overview" onclick="navigateTo('overview'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Tổng quan</button>
+          <button type="button" data-nav="assess" onclick="navigateTo('assess'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Sàng lọc</button>
+          <button type="button" data-nav="result" onclick="navigateTo('result'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Kết quả</button>
+          <button type="button" data-nav="history" onclick="navigateTo('history'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Lịch sử</button>
+          <button type="button" data-nav="profile" onclick="navigateTo('profile'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Hồ sơ</button>
+          <button type="button" data-nav="knowledge" onclick="navigateTo('knowledge'); closeMobileNav();" class="nav-pill px-3 py-2.5 rounded-xl border border-slate-200/70 text-left transition">Kiến thức</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH ĐA TRANG -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 1: TỔNG QUAN (OVERVIEW)                                         -->
+    <!-- ===================================================================== -->
+    <section id="page-overview" class="page-view space-y-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-teal-200/90 text-xs sm:text-sm font-semibold text-[#0F4C81] shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+            Công cụ sàng lọc nguy cơ tim mạch tham khảo &amp; theo dõi cá nhân
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-900 leading-[1.18]">
+            Sàng lọc nguy cơ tim mạch
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#0F4C81] to-[#0D9488]">minh bạch, trực quan</span>
+            trên từng màn hình chuyên biệt
+          </h1>
+
+          <p class="text-base text-slate-600 leading-relaxed max-w-2xl">
+            <strong>CardioScreen</strong> tách riêng từng trang chức năng (<strong>Tổng quan</strong>, <strong>Sàng lọc</strong>, <strong>Kết quả</strong>, <strong>Lịch sử</strong>, <strong>Hồ sơ</strong>, <strong>Kiến thức</strong>, <strong>Tài khoản</strong>), hỗ trợ nhập đủ <strong>13 chỉ số lâm sàng</strong> cùng nhóm <strong>lối sống &amp; BMI</strong>, ước lượng xác suất nguy cơ (<strong>p1 %</strong>), phân tích mức đóng góp từng chỉ số và lưu lịch sử theo tài khoản.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-3.5 pt-1">
+            <button type="button" onclick="navigateTo('assess')" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-gradient-to-r from-[#0F4C81] to-[#0D9488] hover:opacity-95 shadow-cta transition glass-sheen glass-sweep-auto">
+              Bắt đầu nhập chỉ số sàng lọc
+            </button>
+            <button type="button" onclick="navigateTo('history')" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm sm:text-base font-semibold text-[#0F4C81] bg-white hover:bg-slate-50 border border-slate-200/90 shadow-sm transition">
+              Xem lịch sử đánh giá
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-xs sm:text-sm text-amber-950 leading-relaxed">
+            <strong>Lưu ý y khoa:</strong> Mọi kết quả phần trăm (%) và phân mức nguy cơ (Thấp / Trung bình / Cao) trên CardioScreen chỉ phục vụ mục đích sàng lọc tham khảo ban đầu, <strong>không thay thế chẩn đoán lâm sàng hay tư vấn của bác sĩ</strong>.
+          </div>
+        </div>
+
+        <!-- Thẻ tổng quan mẫu có hiệu ứng glass sheen -->
+        <div class="lg:col-span-5">
+          <div class="glass-surface rounded-3xl p-6 sm:p-7 shadow-glass glass-sheen glass-sweep-auto border border-white">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200/70">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-[#0D9488]">Quy ước phân mức</span>
+                <h2 class="text-lg font-bold text-slate-900 mt-0.5">Ngưỡng xác suất tham khảo (p1)</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-[#0F4C81] border border-sky-200">
+                13 chỉ số
+              </span>
+            </div>
+
+            <div class="space-y-3 my-5 text-sm">
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200/80">
+                <div>
+                  <div class="font-bold text-teal-950">Nguy cơ Thấp</div>
+                  <div class="text-xs text-teal-800">Xác suất p1 &lt; 35% (0.35)</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-teal-600 text-white">&lt; 35%</span>
+              </div>
+
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80">
+                <div>
+                  <div class="font-bold text-amber-950">Nguy cơ Trung bình</div>
+                  <div class="text-xs text-amber-800">Xác suất 35% ≤ p1 &lt; 65%</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#D97706] text-white">35% – 64%</span>
+              </div>
+
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80">
+                <div>
+                  <div class="font-bold text-rose-950">Nguy cơ Cao</div>
+                  <div class="text-xs text-rose-800">Xác suất p1 ≥ 65% (0.65)</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#DC2626] text-white">≥ 65%</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-600">
+             
+              <button type="button" onclick="navigateTo('knowledge')" class="font-bold text-[#0F4C81] hover:underline">
+                Xem kiến thức →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lưới nhanh các trang chức năng -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-50 text-[#0F4C81]">Sàng lọc &amp; Kết quả</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Kiểm tra LIMITS, CHOICES &amp; BMI</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Kiểm soát chặt chẽ giới hạn 13 chỉ số lâm sàng và nhóm lối sống (chiều cao, cân nặng, huyết áp tâm thu/tâm trương, BMI), hiển thị phần trăm nguy cơ và đóng góp từng chỉ số.
+          </p>
+        </div>
+
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-[#0D9488]">Lịch sử &amp; Hồ sơ</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Lưu trữ cô lập theo tài khoản</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Lưu lịch sử đánh giá và cập nhật hồ sơ cá nhân tách biệt theo từng phiên người dùng .
+          </p>
+        </div>
+
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-[#DC2626]">Kiến thức &amp; Tài khoản</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Tra cứu chỉ số &amp; chuyển phiên</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Giải thích rõ ý nghĩa các chỉ số tim mạch, dấu hiệu cần lưu ý và cho phép chuyển đổi nhanh giữa các tài khoản thử nghiệm hoặc đăng ký tài khoản mới.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 2: SÀNG LỌC (ASSESS)                                            -->
+    <!-- ===================================================================== -->
+    <section id="page-assess" class="page-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-50 text-[#0D9488] border border-teal-200">
+            Trang Sàng lọc (Assess)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+            Nhập 13 chỉ số lâm sàng &amp; chỉ số lối sống
+          </h2>
+          
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" onclick="applySampleValues('moderate')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F4C81] bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
+            Mẫu nguy cơ trung bình
+          </button>
+          <button type="button" onclick="applySampleValues('high')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+            Mẫu nguy cơ cao
+          </button>
+        </div>
+      </div>
+
+      <!-- Khung báo lỗi kiểm tra hợp lệ (nếu có) -->
+      <div id="validationErrorsBox" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-950">
+        <div class="font-bold text-[#DC2626] mb-1.5">Dữ liệu nhập chưa hợp lệ, vui lòng kiểm tra lại:</div>
+        <ul id="validationErrorsList" class="list-disc pl-5 space-y-1 text-xs sm:text-sm"></ul>
+      </div>
+
+      <form id="assessForm" onsubmit="handleAssessSubmit(event)" novalidate class="space-y-6">
+
+        <!-- NHÓM 1: 5 CHỈ SỐ LIÊN TỤC LÂM SÀNG (LIMITS) -->
+        <div class="rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-card glass-sheen">
+          <div class="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+            <span class="w-8 h-8 rounded-xl bg-sky-50 text-[#0F4C81] font-extrabold text-sm flex items-center justify-center border border-sky-200">1</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Chỉ số liên tục lâm sàng (LIMITS)</h3>
+              <p class="text-xs text-slate-500">5 biến số định lượng bắt buộc cho bộ đặc trưng lâm sàng</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- age -->
+            <div>
+              <label for="f_age" class="block text-sm font-semibold text-slate-700 mb-1">
+                Tuổi (age) <span class="text-rose-600">*</span>
+              </label>
+              <input type="number" step="1" id="f_age" value="52"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Hợp lệ: 18 – 100 năm</p>
+            </div>
+
+            <!-- trestbps -->
+            <div>
+              <label for="f_trestbps" class="block text-sm font-semibold text-slate-700 mb-1">
+                Huyết áp lúc nghỉ (trestbps) <span class="text-rose-600">*</span>
+              </label>
+              <input type="number" step="1" id="f_trestbps" value="138"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Hợp lệ: 80 – 220 mmHg</p>
+            </div>
+
+            <!-- chol -->
+            <div>
+              <label for="f_chol" class="block text-sm font-semibold text-slate-700 mb-1">
+                Cholesterol (chol) <span class="text-rose-600">*</span>
+              </label>
+              <input type="number" step="1" id="f_chol" value="236"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Hợp lệ: 100 – 600 mg/dL</p>
+            </div>
+
+            <!-- thalach -->
+            <div>
+              <label for="f_thalach" class="block text-sm font-semibold text-slate-700 mb-1">
+                Nhịp tim tối đa (thalach) <span class="text-rose-600">*</span>
+              </label>
+              <input type="number" step="1" id="f_thalach" value="154"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Hợp lệ: 60 – 220 bpm</p>
+            </div>
+
+            <!-- oldpeak -->
+            <div>
+              <label for="f_oldpeak" class="block text-sm font-semibold text-slate-700 mb-1">
+                Chênh đoạn ST (oldpeak) <span class="text-rose-600">*</span>
+              </label>
+              <input type="number" step="0.1" id="f_oldpeak" value="1.4"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Hợp lệ: 0.0 – 7.0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- NHÓM 2: 8 CHỈ SỐ PHÂN LOẠI LÂM SÀNG (CHOICES) -->
+        <div class="rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-card glass-sheen">
+          <div class="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+            <span class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] font-extrabold text-sm flex items-center justify-center border border-teal-200">2</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Chỉ số phân loại lâm sàng (CHOICES)</h3>
+              <p class="text-xs text-slate-500">8 biến số danh mục / mã hóa chuẩn</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- sex -->
+            <div>
+              <label for="f_sex" class="block text-sm font-semibold text-slate-700 mb-1">Giới tính (sex)</label>
+              <select id="f_sex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="1" selected>1 — Nam</option>
+                <option value="0">0 — Nữ</option>
+              </select>
+            </div>
+
+            <!-- cp -->
+            <div>
+              <label for="f_cp" class="block text-sm font-semibold text-slate-700 mb-1">Loại đau ngực (cp)</label>
+              <select id="f_cp" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0" selected>0 — Đau thắt ngực điển hình</option>
+                <option value="1">1 — Đau thắt ngực không điển hình</option>
+                <option value="2">2 — Đau không do mạch vành</option>
+                <option value="3">3 — Không triệu chứng</option>
+              </select>
+            </div>
+
+            <!-- fbs -->
+            <div>
+              <label for="f_fbs" class="block text-sm font-semibold text-slate-700 mb-1">Đường huyết đói (fbs)</label>
+              <select id="f_fbs" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0" selected>0 — ≤ 120 mg/dL</option>
+                <option value="1">1 — &gt; 120 mg/dL</option>
+              </select>
+            </div>
+
+            <!-- restecg -->
+            <div>
+              <label for="f_restecg" class="block text-sm font-semibold text-slate-700 mb-1">Điện tâm đồ (restecg)</label>
+              <select id="f_restecg" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0" selected>0 — Bình thường</option>
+                <option value="1">1 — Bất thường sóng ST-T</option>
+                <option value="2">2 — Phì đại thất trái</option>
+              </select>
+            </div>
+
+            <!-- exang -->
+            <div>
+              <label for="f_exang" class="block text-sm font-semibold text-slate-700 mb-1">Đau ngực khi gắng sức (exang)</label>
+              <select id="f_exang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0" selected>0 — Không</option>
+                <option value="1">1 — Có</option>
+              </select>
+            </div>
+
+            <!-- slope -->
+            <div>
+              <label for="f_slope" class="block text-sm font-semibold text-slate-700 mb-1">Độ dốc đoạn ST (slope)</label>
+              <select id="f_slope" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0">0 — Dốc lên</option>
+                <option value="1" selected>1 — Phẳng / Ngang</option>
+                <option value="2">2 — Dốc xuống</option>
+              </select>
+            </div>
+
+            <!-- ca -->
+            <div>
+              <label for="f_ca" class="block text-sm font-semibold text-slate-700 mb-1">Số mạch chính (ca)</label>
+              <select id="f_ca" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0">0 mạch</option>
+                <option value="1" selected>1 mạch</option>
+                <option value="2">2 mạch</option>
+                <option value="3">3 mạch</option>
+                <option value="4">4 mạch</option>
+              </select>
+            </div>
+
+            <!-- thal -->
+            <div>
+              <label for="f_thal" class="block text-sm font-semibold text-slate-700 mb-1">Thal (thal)</label>
+              <select id="f_thal" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+                <option value="0">0 — Không xác định</option>
+                <option value="1">1 — Khiếm khuyết cố định</option>
+                <option value="2" selected>2 — Bình thường</option>
+                <option value="3">3 — Khiếm khuyết có thể đảo ngược</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- NHÓM 3: CHỈ SỐ LỐI SỐNG & BMI TÙY CHỌN -->
+        <div class="rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-card glass-sheen">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-[#D97706] font-extrabold text-sm flex items-center justify-center border border-amber-200">3</span>
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">Chỉ số lối sống &amp; BMI bổ sung</h3>
+              </div>
+            </div>
+            <div id="liveBmiBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-[#0F4C81] border border-sky-200 text-xs font-bold self-start sm:self-auto">
+              BMI: 24.2 kg/m²
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="l_height_cm" class="block text-sm font-semibold text-slate-700 mb-1">Chiều cao (height_cm)</label>
+              <input type="number" step="0.5" id="l_height_cm" value="170" oninput="updateLiveBmiPreview()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">120 – 220 cm</p>
+            </div>
+
+            <div>
+              <label for="l_weight_kg" class="block text-sm font-semibold text-slate-700 mb-1">Cân nặng (weight_kg)</label>
+              <input type="number" step="0.5" id="l_weight_kg" value="70" oninput="updateLiveBmiPreview()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">30 – 250 kg</p>
+            </div>
+
+            <div>
+              <label for="l_systolic" class="block text-sm font-semibold text-slate-700 mb-1">Huyết áp tâm thu (systolic)</label>
+              <input type="number" step="1" id="l_systolic" value="136"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">70 – 250 mmHg (&gt; tâm trương)</p>
+            </div>
+
+            <div>
+              <label for="l_diastolic" class="block text-sm font-semibold text-slate-700 mb-1">Huyết áp tâm trương (diastolic)</label>
+              <input type="number" step="1" id="l_diastolic" value="86"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">40 – 150 mmHg (&lt; tâm thu)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút gửi đánh giá -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+          <button type="submit" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-gradient-to-r from-[#0F4C81] to-[#0D9488] hover:opacity-95 shadow-cta transition glass-sheen">
+            Tính xác suất nguy cơ &amp; xem trang Kết quả →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 3: KẾT QUẢ (RESULT)                                             -->
+    <!-- ===================================================================== -->
+    <section id="page-result" class="page-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-50 text-[#0F4C81] border border-sky-200">
+            Trang Kết quả (Result)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+            Xác suất nguy cơ tham khảo (p1) &amp; đóng góp từng chỉ số
+          </h2>
+        </div>
+        <button type="button" onclick="navigateTo('assess')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-[#0F4C81] bg-white hover:bg-slate-50 border border-slate-200 transition self-start sm:self-auto">
+          ← Sửa chỉ số sàng lọc
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Cột trái: Vòng phần trăm p1, phân mức, khuyến nghị & lưu lịch sử -->
+        <div class="lg:col-span-5 rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-glass glass-sheen space-y-5">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mức phân tầng</span>
+              <h3 id="resLevelTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">Nguy cơ Trung bình</h3>
+            </div>
+            <span id="resLevelBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              Trung bình
+            </span>
+          </div>
+
+          <!-- Vòng tròn phần trăm (%) -->
+          <div class="flex items-center gap-5 p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg class="w-28 h-28" viewBox="0 0 112 112">
+                <circle cx="56" cy="56" r="46" fill="none" stroke="#E2E8F0" stroke-width="10" />
+                <circle id="resRingCircle" cx="56" cy="56" r="46" fill="none" stroke="#D97706" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="150" class="risk-ring" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="resPercentValue" class="text-2xl font-extrabold text-slate-900">48%</span>
+                <span class="text-[10px] font-semibold uppercase text-slate-500">p1 ước lượng</span>
+              </div>
+            </div>
+
+            <div class="space-y-1 text-xs sm:text-sm text-slate-600">
+              <div id="resLifestyleSummary" class="font-semibold text-slate-900">BMI: 24.2 kg/m² · HA lối sống: 136/86 mmHg</div>
+              <p id="resThresholdNote" class="text-xs text-slate-500 leading-relaxed">
+                Phân mức theo ngưỡng tham khảo: Thấp (&lt; 35%), Trung bình (35% – 64%), Cao (≥ 65%).
+              </p>
+            </div>
+          </div>
+
+          <!-- Khuyến nghị tiếng Việt -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-teal-900 mb-2">Khuyến nghị tham khảo</h4>
+            <ul id="resRecommendationsList" class="space-y-2 text-xs sm:text-sm text-slate-700"></ul>
+          </div>
+
+          <!-- Lưu ý y khoa -->
+          <div class="p-3.5 rounded-2xl bg-rose-50/90 border border-rose-200 text-xs text-rose-950 leading-relaxed">
+            <strong>Lưu ý y khoa:</strong> Kết quả này là ước lượng tham khảo từ mô hình/quy tắc sàng lọc, không mang tính kê đơn hay chẩn đoán bệnh. Nếu có triệu chứng bất thường như đau ngực, khó thở hoặc choáng váng, hãy đến cơ sở y tế hoặc gọi cấp cứu (115) ngay.
+          </div>
+
+          <!-- Nút lưu vào lịch sử -->
+          <button type="button" onclick="saveAssessmentToHistory()" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl text-sm font-bold text-white bg-[#0F4C81] hover:bg-[#0A3357] transition shadow-sm glass-sheen">
+            Lưu lần đánh giá này vào Lịch sử
+          </button>
+        </div>
+
+        <!-- Cột phải: Đóng góp từng chỉ số (contrib) so với giá trị tham chiếu -->
+        <div class="lg:col-span-7 rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-card">
+          <div class="pb-4 mb-4 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">Đóng góp từng chỉ số so với tham chiếu (contrib)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              <span class="text-[#DC2626] font-semibold">Delta &gt; 0</span>: chỉ số đang đẩy xác suất nguy cơ tăng so với mức tham chiếu; <span class="text-[#0D9488] font-semibold">Delta &lt; 0</span>: chỉ số đang kéo xác suất nguy cơ giảm.
+            </p>
+          </div>
+
+          <div id="contribListContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 4: LỊCH SỬ (HISTORY)                                            -->
+    <!-- ===================================================================== -->
+    <section id="page-history" class="page-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-50 text-[#0D9488] border border-teal-200">
+            Trang Lịch sử (History)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+            Lịch sử đánh giá theo tài khoản (diagnosis_history)
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Tài khoản hiện tại: <strong id="historyOwnerLabel" class="text-slate-900">Khách (guest_demo)</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" onclick="navigateTo('assess')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0F4C81] hover:bg-[#0A3357] transition">
+            + Đánh giá mới
+          </button>
+          <button type="button" onclick="clearCurrentUserHistory()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+            Xóa lịch sử tài khoản này
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-6 border border-slate-200/90 shadow-card overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[660px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3 pr-4">Thời gian</th>
+              <th class="py-3 px-4">Xác suất p1</th>
+              <th class="py-3 px-4">Mức nguy cơ</th>
+              <th class="py-3 px-4">Chỉ số nổi bật / BMI</th>
+              <th class="py-3 pl-4 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableRows" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 5: HỒ SƠ (PROFILE)                                              -->
+    <!-- ===================================================================== -->
+    <section id="page-profile" class="page-view hidden space-y-6">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-50 text-[#0F4C81] border border-sky-200">
+          Trang Hồ sơ (Profile)
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+          Hồ sơ cá nhân gắn với tài khoản (profiles)
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Thông tin hồ sơ được lưu tách biệt theo từng tài khoản trong <code class="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">localStorage</code>.
+        </p>
+      </div>
+
+      <form id="profileForm" onsubmit="handleProfileSubmit(event)" class="rounded-3xl bg-white p-6 sm:p-7 border border-slate-200/90 shadow-card grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label for="prof_full_name" class="block text-sm font-semibold text-slate-700 mb-1">Họ và tên</label>
+          <input type="text" id="prof_full_name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <div>
+          <label for="prof_birth_year" class="block text-sm font-semibold text-slate-700 mb-1">Năm sinh</label>
+          <input type="number" id="prof_birth_year" min="1920" max="2015" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <div>
+          <label for="prof_blood_type" class="block text-sm font-semibold text-slate-700 mb-1">Nhóm máu</label>
+          <select id="prof_blood_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none">
+            <option value="Chưa rõ">Chưa rõ</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="prof_goal" class="block text-sm font-semibold text-slate-700 mb-1">Mục tiêu theo dõi</label>
+          <input type="text" id="prof_goal" placeholder="VD: Giảm huyết áp & duy trì vận động" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="prof_notes" class="block text-sm font-semibold text-slate-700 mb-1">Ghi chú sức khỏe</label>
+          <textarea id="prof_notes" rows="3" placeholder="Ghi chú tiền sử gia đình, chỉ số xét nghiệm gần đây hoặc câu hỏi cho bác sĩ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-medium focus:bg-white focus:border-[#0F4C81] outline-none"></textarea>
+        </div>
+
+        <div class="md:col-span-2 flex justify-end">
+          <button type="submit" class="px-6 py-3 rounded-2xl text-sm font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] transition shadow-sm glass-sheen">
+            Lưu hồ sơ cá nhân
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 6: KIẾN THỨC (KNOWLEDGE)                                        -->
+    <!-- ===================================================================== -->
+    <section id="page-knowledge" class="page-view hidden space-y-6">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-50 text-[#0D9488] border border-teal-200">
+          Trang Kiến thức (Knowledge)
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+          Giải thích các chỉ số tim mạch &amp; nguyên tắc an toàn
+        </h2>
+        <p class="text-sm sm:text-base text-slate-600 mt-1">
+          Tài liệu tham khảo giúp hiểu rõ các biến số trong bộ sàng lọc và cách phối hợp với tư vấn y khoa.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <article class="rounded-3xl bg-white p-6 border border-slate-200/90 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-50 text-[#0F4C81]">Huyết áp &amp; Mỡ máu</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Huyết áp lúc nghỉ (trestbps) &amp; Cholesterol (chol)</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Huyết áp tăng kéo dài làm gia tăng áp lực lên thành động mạch, trong khi cholesterol cao có thể góp phần hình thành mảng bám. Theo dõi định kỳ giúp nhận biết sớm sự thay đổi của cơ thể.
+          </p>
+        </article>
+
+        <article class="rounded-3xl bg-white p-6 border border-slate-200/90 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-[#0D9488]">Gắng sức &amp; Điện tâm đồ</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Nhịp tim tối đa (thalach), oldpeak &amp; đau ngực (cp, exang)</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Phản ứng của tim khi gắng sức, mức chênh đoạn ST (<code class="text-xs bg-slate-100 px-1 py-0.5 rounded">oldpeak</code>) và tính chất đau ngực là các thông tin lâm sàng quan trọng cần được bác sĩ diễn giải cùng thăm khám trực tiếp.
+          </p>
+        </article>
+
+        <article class="rounded-3xl bg-white p-6 border border-slate-200/90 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-[#D97706]">Chỉ số cơ thể</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Chỉ số khối cơ thể BMI &amp; Huyết áp sinh hoạt</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Công thức <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">BMI = cân nặng (kg) / (chiều cao (m))²</code> giúp ước lượng tương quan cân nặng và chiều cao. Kết hợp duy trì vận động vừa sức và chế độ ăn giảm muối giúp hỗ trợ tim mạch.
+          </p>
+        </article>
+
+        <article class="rounded-3xl bg-white p-6 border border-slate-200/90 shadow-card glass-sheen">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-[#DC2626]">Lưu ý quan trọng</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-3">Khi nào cần đi khám hoặc gọi cấp cứu (115)?</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Công cụ này chỉ mang tính tham khảo. Nếu xuất hiện đau thắt ngực, khó thở, vã mồ hôi lạnh, chóng mặt hoặc choáng váng đột ngột, hãy tìm hỗ trợ y tế hoặc gọi cấp cứu (115) ngay lập tức.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="w-full bg-slate-900 text-slate-300 py-7 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-bold text-white text-sm">CardioScreen</span> — Ứng dụng web sàng lọc &amp; theo dõi nguy cơ tim mạch tham khảo. Không thay thế chẩn đoán của bác sĩ.
+      </div>
+      <div class="text-slate-400">Ngưỡng phân mức: Thấp (&lt; 0.35) · Trung bình (0.35 – 0.65) · Cao (≥ 0.65)</div>
+    </div>
+  </footer>
+
+    <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ NỔI -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 sm:p-7 shadow-glass border border-slate-200 glass-sheen relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div>
+          <h3 id="authModalTitle" class="text-xl font-extrabold text-slate-900">Đăng nhập CardioScreen</h3>
+        </div>
+        <button type="button" onclick="closeAuthModal()" aria-label="Đóng hộp thoại" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 my-4 text-sm font-bold">
+        <button type="button" id="authModeLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white text-[#0F4C81] shadow-sm transition">
+          Đăng nhập
+        </button>
+        <button type="button" id="authModeSignupBtn" onclick="switchAuthTab('signup')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition">
+          Đăng ký mới
+        </button>
+      </div>
+
+      <form id="authModalForm" onsubmit="handleAuthModalSubmit(event)" class="space-y-2.5">
+        <div id="authFullNameField" class="hidden">
+          <label for="authInputName" class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên</label>
+          <input type="text" id="authInputName" placeholder="VD: Lê Hoàng Nam"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <div>
+          <label for="authInputEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input type="email" id="authInputEmail" required placeholder="ban@example.com"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <div>
+          <label for="authInputPassword" class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu</label>
+          <input type="password" id="authInputPassword" required minlength="6" placeholder="Tối thiểu 6 ký tự"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-[#0F4C81] outline-none" />
+        </div>
+
+        <button type="submit" id="authSubmitActionBtn" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#0F4C81] to-[#0D9488] hover:opacity-95 transition shadow-cta mt-1">
+          Đăng nhập
+        </button>
+      </form>
+    </div>
+  </div>
+  <!-- JAVASCRIPT: ĐIỀU HƯỚNG ĐA TRANG, VALIDATION, TÍNH TOÁN p1 & CONTRIB, LƯU TRỮ -->
+  <script>
+    // =========================================================================
+    // 1. CẤU HÌNH ĐỒNG BỘ VỚI validators.py VÀ risk_service.py
+    // =========================================================================
+    const LIMITS = {
+      age: [18, 100, 'Tuổi'],
+      trestbps: [80, 220, 'Huyết áp lúc nghỉ'],
+      chol: [100, 600, 'Cholesterol'],
+      thalach: [60, 220, 'Nhịp tim tối đa'],
+      oldpeak: [0.0, 7.0, 'Chênh đoạn ST (oldpeak)']
+    };
+
+    const CHOICES = {
+      sex: new Set([0, 1]),
+      cp: new Set([0, 1, 2, 3]),
+      fbs: new Set([0, 1]),
+      restecg: new Set([0, 1, 2]),
+      exang: new Set([0, 1]),
+      slope: new Set([0, 1, 2]),
+      ca: new Set([0, 1, 2, 3, 4]),
+      thal: new Set([0, 1, 2, 3])
+    };
+
+    const FEATURE_ORDER = [
+      'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs',
+      'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+    ];
+
+    const FEATURE_LABELS = {
+      age: 'Tuổi',
+      sex: 'Giới tính',
+      cp: 'Loại đau ngực',
+      trestbps: 'Huyết áp lúc nghỉ',
+      chol: 'Cholesterol',
+      fbs: 'Đường huyết đói',
+      restecg: 'Điện tâm đồ',
+      thalach: 'Nhịp tim tối đa',
+      exang: 'Đau ngực khi gắng sức',
+      oldpeak: 'Chênh đoạn ST (oldpeak)',
+      slope: 'Độ dốc đoạn ST',
+      ca: 'Số mạch chính (CA)',
+      thal: 'Thal'
+    };
+
+    // Giá trị tham chiếu mô phỏng trung vị tập huấn luyện (dùng tính đóng góp contrib)
+    const REFERENCE_VALUES = {
+      age: 46,
+      sex: 0,
+      cp: 0,
+      trestbps: 120,
+      chol: 195,
+      fbs: 0,
+      restecg: 0,
+      thalach: 162,
+      exang: 0,
+      oldpeak: 0.4,
+      slope: 0,
+      ca: 0,
+      thal: 2
+    };
+
+    const LOW_MAX = 0.35;
+    const MID_MAX = 0.65;
+    const STORAGE_KEY = 'cardioscreen_multipage_v1';
+
+    // =========================================================================
+    // 2. HOOKS SẴN SÀNG KẾT NỐI BACKEND (risk_service.py & Supabase database.py)
+    // =========================================================================
+    const BackendHooks = {
+      /**
+       * Hook dự đoán nguy cơ: hiện mô phỏng trên trình duyệt.
+       * Khi nối backend thật, có thể gọi API Python bọc risk_service.predict(bundle, values).
+       */
+      async predictRisk(clinicalValues, lifestyleValues) {
+        return computeSimulatedRisk(clinicalValues, lifestyleValues);
+      },
+
+      /**
+       * Hook lưu bản ghi lịch sử: lưu localStorage hiện tại và có điểm nối tới database.save_assessment(record).
+       */
+      async persistAssessmentRecord(state, record) {
+        state.history.unshift(record);
+        saveState(state);
+        // TODO (Supabase): await fetch('/api/save_assessment', { method: 'POST', body: JSON.stringify(record) })
+        return true;
+      },
+
+      /**
+       * Hook lưu hồ sơ cá nhân: lưu localStorage hiện tại và có điểm nối tới database.upsert_profile(data).
+       */
+      async persistProfileData(state, userId, profileObj) {
+        state.profiles[userId] = profileObj;
+        saveState(state);
+        // TODO (Supabase): await fetch('/api/upsert_profile', { method: 'POST', body: JSON.stringify(profileObj) })
+        return true;
+      }
+    };
+
+    // =========================================================================
+    // 3. QUẢN LÝ TRẠNG THÁI & LOCALSTORAGE
+    // =========================================================================
+    function createInitialState() {
+      const guestId = 'guest_demo';
+      const userAId = 'usr_a_demo';
+      const userBId = 'usr_b_demo';
+
+      return {
+        activePage: 'overview',
+        authTab: 'login',
+        session: null,
+        profiles: {
+          [guestId]: {
+            full_name: 'Khách trải nghiệm',
+            birth_year: 1984,
+            blood_type: 'O+',
+            goal: 'Theo dõi sức khỏe tim mạch tham khảo',
+            notes: 'Phiên khách thử nghiệm trên trình duyệt.'
+          },
+          [userAId]: {
+            full_name: 'Nguyễn Văn A',
+            birth_year: 1974,
+            blood_type: 'A+',
+            goal: 'Theo dõi huyết áp và mỡ máu định kỳ',
+            notes: 'Ưu tiên đi bộ nhanh và khám định kỳ theo lịch.'
+          },
+          [userBId]: {
+            full_name: 'Lê Thị B',
+            birth_year: 1988,
+            blood_type: 'B+',
+            goal: 'Duy trì lối sống cân bằng',
+            notes: 'Theo dõi chỉ số hằng năm.'
+          }
+        },
+        history: [
+          {
+            id: 'hist_demo_1',
+            user_id: userAId,
+            created_at: '2026-11-28 09:10',
+            p1: 0.54,
+            percent: 54,
+            level: 'Trung bình',
+            level_key: 'mid',
+            bmi: 25.6,
+            summary: 'BMI 25.6 · Huyết áp nghỉ 142 mmHg · Cholesterol 240 mg/dL',
+            inputs: {
+              clinical: {
+                age: 52, sex: 1, cp: 0, trestbps: 142, chol: 240, fbs: 0,
+                restecg: 1, thalach: 148, exang: 1, oldpeak: 1.6, slope: 1, ca: 1, thal: 2
+              },
+              lifestyle: { height_cm: 168, weight_kg: 72, systolic: 142, diastolic: 88, bmi: 25.6 }
+            }
+          },
+          {
+            id: 'hist_demo_2',
+            user_id: userBId,
+            created_at: '2026-11-26 16:40',
+            p1: 0.19,
+            percent: 19,
+            level: 'Thấp',
+            level_key: 'low',
+            bmi: 21.3,
+            summary: 'BMI 21.3 · Các chỉ số lâm sàng gần mức tham chiếu',
+            inputs: {
+              clinical: {
+                age: 38, sex: 0, cp: 2, trestbps: 116, chol: 184, fbs: 0,
+                restecg: 0, thalach: 170, exang: 0, oldpeak: 0.2, slope: 0, ca: 0, thal: 2
+              },
+              lifestyle: { height_cm: 162, weight_kg: 56, systolic: 116, diastolic: 74, bmi: 21.3 }
+            }
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = createInitialState();
+          saveState(init);
+          return init;
+        }
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.session ? parsed : createInitialState();
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    function saveState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Không thể lưu vào localStorage:', err);
+      }
+    }
+
+    let appState = loadState();
+    let currentResultBundle = null;
+
+    // =========================================================================
+    // 4. THÔNG BÁO TOAST & ĐIỀU HƯỚNG ĐA TRANG
+    // =========================================================================
+    function showToast(msg, tone = 'info') {
+      const area = document.getElementById('toastArea');
+      if (!area) return;
+      const colorMap = {
+        success: 'bg-teal-900 text-white border-teal-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-[#0F4C81] text-white border-sky-800'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium shadow-glass border transition-all duration-300 ${colorMap[tone] || colorMap.info}`;
+      el.textContent = msg;
+      area.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 280);
+      }, 3200);
+    }
+
+    const ALL_PAGES = ['overview', 'assess', 'result', 'history', 'profile', 'knowledge', 'auth'];
+
+    function navigateTo(pageKey) {
+    if (!ALL_PAGES.includes(pageKey)) pageKey = 'overview';
+    const protectedPages = ['assess', 'result', 'history', 'profile'];
+    if (protectedPages.includes(pageKey) && !requireAuth('sàng lọc, xem kết quả, lịch sử hoặc sửa hồ sơ')) {
+      return;
+    }
+    appState.activePage = pageKey;
+    saveState(appState);
+
+      ALL_PAGES.forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        if (sec) sec.classList.toggle('hidden', p !== pageKey);
+      });
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === pageKey;
+        btn.className = isActive
+          ? 'nav-pill px-3 py-2 rounded-xl text-sm font-bold bg-[#0F4C81] text-white shadow-sm transition'
+          : 'nav-pill px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-[#0F4C81] hover:bg-slate-100/80 transition';
+      });
+
+      if (pageKey === 'history') renderHistoryTable();
+      if (pageKey === 'profile') loadProfileForm();
+      if (pageKey === 'auth') syncAuthPageUI();
+      if (pageKey === 'result' && !currentResultBundle) {
+        const { clinical, lifestyle } = readFormValues();
+        currentResultBundle = computeSimulatedRisk(clinical, lifestyle);
+        renderResultPage(currentResultBundle);
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileNav() {
+      document.getElementById('mobileNavDrawer').classList.toggle('hidden');
+    }
+
+    function closeMobileNav() {
+      document.getElementById('mobileNavDrawer').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. KIỂM TRA DỮ LIỆU (LIMITS, CHOICES, VALIDATE_LIFESTYLE, BMI)
+    // =========================================================================
+    function calcBmi(heightCm, weightKg) {
+      if (!heightCm || !weightKg || heightCm <= 0) return 0;
+      return Math.round((weightKg / Math.pow(heightCm / 100, 2)) * 10) / 10;
+    }
+
+    function updateLiveBmiPreview() {
+      const h = parseFloat(document.getElementById('l_height_cm').value);
+      const w = parseFloat(document.getElementById('l_weight_kg').value);
+      const badge = document.getElementById('liveBmiBadge');
+      if (h >= 120 && h <= 220 && w >= 30 && w <= 250) {
+        badge.textContent = `BMI: ${calcBmi(h, w).toFixed(1)} kg/m²`;
+      } else {
+        badge.textContent = 'BMI: --';
+      }
+    }
+
+    function readFormValues() {
+      const clinical = {
+        age: Number(document.getElementById('f_age').value),
+        sex: Number(document.getElementById('f_sex').value),
+        cp: Number(document.getElementById('f_cp').value),
+        trestbps: Number(document.getElementById('f_trestbps').value),
+        chol: Number(document.getElementById('f_chol').value),
+        fbs: Number(document.getElementById('f_fbs').value),
+        restecg: Number(document.getElementById('f_restecg').value),
+        thalach: Number(document.getElementById('f_thalach').value),
+        exang: Number(document.getElementById('f_exang').value),
+        oldpeak: Number(document.getElementById('f_oldpeak').value),
+        slope: Number(document.getElementById('f_slope').value),
+        ca: Number(document.getElementById('f_ca').value),
+        thal: Number(document.getElementById('f_thal').value)
+      };
+
+      const height_cm = Number(document.getElementById('l_height_cm').value);
+      const weight_kg = Number(document.getElementById('l_weight_kg').value);
+      const systolic = Number(document.getElementById('l_systolic').value);
+      const diastolic = Number(document.getElementById('l_diastolic').value);
+      const bmi = calcBmi(height_cm, weight_kg);
+
+      return {
+        clinical,
+        lifestyle: { height_cm, weight_kg, systolic, diastolic, bmi }
+      };
+    }
+
+    function validateInputs(clinical, lifestyle) {
+      const errors = [];
+
+      // Kiểm tra LIMITS cho 5 chỉ số liên tục
+      for (const [key, [lo, hi, label]] of Object.entries(LIMITS)) {
+        const val = clinical[key];
+        if (Number.isNaN(val) || val === null || val === undefined) {
+          errors.push(`Thiếu hoặc sai định dạng ${label} (${key}).`);
+        } else if (val < lo || val > hi) {
+          errors.push(`${label} (${key}) phải nằm trong khoảng ${lo}–${hi} (đang nhập ${val}).`);
+        }
+      }
+
+      // Kiểm tra CHOICES cho 8 chỉ số phân loại
+      for (const [key, allowedSet] of Object.entries(CHOICES)) {
+        if (!allowedSet.has(clinical[key])) {
+          errors.push(`Giá trị không hợp lệ cho ${FEATURE_LABELS[key]} (${key}).`);
+        }
+      }
+
+      // Kiểm tra lối sống (validate_lifestyle)
+      const { height_cm, weight_kg, systolic, diastolic } = lifestyle;
+      if (Number.isNaN(height_cm) || height_cm < 120 || height_cm > 220) {
+        errors.push('Chiều cao (height_cm) phải trong khoảng 120–220 cm.');
+      }
+      if (Number.isNaN(weight_kg) || weight_kg < 30 || weight_kg > 250) {
+        errors.push('Cân nặng (weight_kg) phải trong khoảng 30–250 kg.');
+      }
+      if (Number.isNaN(systolic) || systolic < 70 || systolic > 250) {
+        errors.push('Huyết áp tâm thu (systolic) phải trong khoảng 70–250 mmHg.');
+      }
+      if (Number.isNaN(diastolic) || diastolic < 40 || diastolic > 150) {
+        errors.push('Huyết áp tâm trương (diastolic) phải trong khoảng 40–150 mmHg.');
+      }
+      if (!Number.isNaN(systolic) && !Number.isNaN(diastolic) && diastolic >= systolic) {
+        errors.push('Huyết áp tâm trương (diastolic) phải thấp hơn huyết áp tâm thu (systolic).');
+      }
+
+      return errors;
+    }
+
+    function renderValidationErrors(errors) {
+      const box = document.getElementById('validationErrorsBox');
+      const list = document.getElementById('validationErrorsList');
+      if (!errors.length) {
+        box.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // =========================================================================
+    // 6. MÔ PHỎNG XÁC SUẤT p1, PHÂN MỨC (<0.35, 0.35-0.65, >=0.65) & CONTRIB
+    // =========================================================================
+    function classifyRisk(p1) {
+      if (p1 < LOW_MAX) return { label: 'Thấp', key: 'low' };
+      if (p1 < MID_MAX) return { label: 'Trung bình', key: 'mid' };
+      return { label: 'Cao', key: 'high' };
+    }
+
+    // Tính logit đóng góp từ từng đặc trưng so với giá trị tham chiếu REFERENCE_VALUES
+    function featureLogitContribution(feature, val) {
+      const ref = REFERENCE_VALUES[feature];
+      switch (feature) {
+        case 'age':
+          return ((val - ref) / 10) * 0.32;
+        case 'sex':
+          return (val - ref) * 0.35;
+        case 'cp':
+          // cp=0 thường gắn với đau ngực điển hình cao hơn trong tập Cleveland/UCI
+          return val === 0 ? 0.45 : (val === 3 ? 0.25 : -0.2);
+        case 'trestbps':
+          return ((val - ref) / 20) * 0.28;
+        case 'chol':
+          return ((val - ref) / 40) * 0.24;
+        case 'fbs':
+          return (val - ref) * 0.22;
+        case 'restecg':
+          return (val - ref) * 0.24;
+        case 'thalach':
+          // Nhịp tim tối đa thấp hơn tham chiếu có thể đẩy nguy cơ
+          return ((ref - val) / 25) * 0.30;
+        case 'exang':
+          return (val - ref) * 0.55;
+        case 'oldpeak':
+          return (val - ref) * 0.38;
+        case 'slope':
+          return (val - ref) * 0.28;
+        case 'ca':
+          return (val - ref) * 0.48;
+        case 'thal':
+          return val === 3 ? 0.45 : (val === 1 ? 0.32 : -0.15);
+        default:
+          return 0;
+      }
+    }
+
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function computeSimulatedRisk(clinical, lifestyle) {
+      const baseLogit = -0.55;
+      let totalLogit = baseLogit;
+
+      const rawDeltas = FEATURE_ORDER.map(feat => {
+        const val = clinical[feat];
+        const logitDelta = featureLogitContribution(feat, val);
+        totalLogit += logitDelta;
+        return {
+          feature: feat,
+          label: FEATURE_LABELS[feat],
+          value: val,
+          refValue: REFERENCE_VALUES[feat],
+          logitDelta
+        };
+      });
+
+      // Bổ sung ảnh hưởng nhẹ từ lối sống (BMI & huyết áp sinh hoạt)
+      const bmiDelta = lifestyle.bmi >= 30 ? 0.25 : (lifestyle.bmi >= 25 ? 0.12 : -0.05);
+      const bpDelta = lifestyle.systolic >= 140 || lifestyle.diastolic >= 90 ? 0.22 : 0;
+      totalLogit += bmiDelta + bpDelta;
+
+      const p1 = Math.max(0.03, Math.min(0.96, sigmoid(totalLogit)));
+      const percent = Math.round(p1 * 1000) / 10; // Ví dụ 48.3%
+      const { label, key } = classifyRisk(p1);
+
+      // Quy đổi đóng góp sang delta xác suất tương đối để hiển thị trực quan
+      const contrib = rawDeltas
+        .map(item => ({
+          ...item,
+          probDelta: Math.round((item.logitDelta * 0.16) * 1000) / 1000
+        }))
+        .sort((a, b) => Math.abs(b.probDelta) - Math.abs(a.probDelta));
+
+      return {
+        p1,
+        percent,
+        level: label,
+        level_key: key,
+        contrib,
+        recommendations: getVietnameseRecommendations(key),
+        inputs: { clinical, lifestyle }
+      };
+    }
+
+    function getVietnameseRecommendations(levelKey) {
+      const common = [
+        'Duy trì vận động thể lực vừa phải đều đặn (khoảng 150 phút/tuần nếu sức khỏe cho phép).',
+        'Tăng cường rau xanh, trái cây; hạn chế muối, chất béo bão hòa và thực phẩm chế biến sẵn.',
+        'Không hút thuốc lá, hạn chế rượu bia và đảm bảo ngủ đủ giấc.'
+      ];
+      if (levelKey === 'low') {
+        return [...common, 'Duy trì kiểm tra sức khỏe định kỳ hằng năm để theo dõi các chỉ số nền.'];
+      }
+      if (levelKey === 'mid') {
+        return ['Nên đặt lịch khám tim mạch để bác sĩ đánh giá đầy đủ các chỉ số lâm sàng.', ...common];
+      }
+      return [
+        'Hãy đến cơ sở y tế để được thăm khám sớm; công cụ này không thay thế chẩn đoán của bác sĩ.',
+        'Nếu xuất hiện đau ngực, khó thở hoặc choáng váng đột ngột, hãy gọi cấp cứu (115) ngay.',
+        ...common
+      ];
+    }
+
+    // =========================================================================
+    // 7. HIỂN THỊ TRANG KẾT QUẢ (RESULT)
+    // =========================================================================
+    function renderResultPage(bundle) {
+      const palette = {
+        low: {
+          title: 'Nguy cơ Thấp',
+          badgeClass: 'bg-teal-100 text-teal-900 border-teal-200',
+          stroke: '#0D9488'
+        },
+        mid: {
+          title: 'Nguy cơ Trung bình',
+          badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
+          stroke: '#D97706'
+        },
+        high: {
+          title: 'Nguy cơ Cao',
+          badgeClass: 'bg-rose-100 text-rose-900 border-rose-200',
+          stroke: '#DC2626'
+        }
+      }[bundle.level_key] || {
+        title: `Nguy cơ ${bundle.level}`,
+        badgeClass: 'bg-sky-100 text-sky-900 border-sky-200',
+        stroke: '#0F4C81'
+      };
+
+      document.getElementById('resLevelTitle').textContent = palette.title;
+      const badge = document.getElementById('resLevelBadge');
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${palette.badgeClass}`;
+      badge.textContent = bundle.level;
+
+      document.getElementById('resPercentValue').textContent = `${Math.round(bundle.percent)}%`;
+
+      const circumference = 2 * Math.PI * 46;
+      const offset = circumference - bundle.p1 * circumference;
+      const ring = document.getElementById('resRingCircle');
+      ring.style.stroke = palette.stroke;
+      ring.style.strokeDashoffset = String(offset);
+
+      const ls = bundle.inputs.lifestyle;
+      document.getElementById('resLifestyleSummary').textContent =
+        `BMI: ${ls.bmi.toFixed(1)} kg/m² · Huyết áp lối sống: ${ls.systolic}/${ls.diastolic} mmHg`;
+
+      // Khuyến nghị
+      const recList = document.getElementById('resRecommendationsList');
+      recList.innerHTML = bundle.recommendations.map(r => `
+        <li class="flex items-start gap-2 p-2.5 rounded-xl bg-teal-50/60 border border-teal-200/70">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#0D9488] mt-1.5 shrink-0"></span>
+          <span>${escapeHtml(r)}</span>
+        </li>
+      `).join('');
+
+      // Danh sách đóng góp từng chỉ số (contrib)
+      const contribContainer = document.getElementById('contribListContainer');
+      const maxAbs = Math.max(0.05, ...bundle.contrib.map(c => Math.abs(c.probDelta)));
+
+      contribContainer.innerHTML = bundle.contrib.map(item => {
+        const isUp = item.probDelta > 0.002;
+        const isDown = item.probDelta < -0.002;
+        const widthPct = Math.min(100, Math.round((Math.abs(item.probDelta) / maxAbs) * 100));
+        const signStr = item.probDelta > 0 ? `+${item.probDelta.toFixed(3)}` : item.probDelta.toFixed(3);
+        const deltaColor = isUp ? 'text-[#DC2626]' : (isDown ? 'text-[#0D9488]' : 'text-slate-500');
+        const barColor = isUp ? 'bg-[#DC2626]' : (isDown ? 'bg-[#0D9488]' : 'bg-slate-400');
+
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <div>
+                <span class="font-bold text-slate-900">${escapeHtml(item.label)}</span>
+                <span class="text-slate-500 font-mono text-xs">(${escapeHtml(item.feature)})</span>
+                <span class="text-xs text-slate-600 ml-1.5">Giá trị: <strong>${item.value}</strong> · Tham chiếu: ${item.refValue}</span>
+              </div>
+              <span class="font-mono font-extrabold text-xs ${deltaColor} shrink-0">${signStr}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-2">
+              <div class="h-full ${barColor} rounded-full" style="width: ${widthPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveAssessmentToHistory(options = {}) {
+      const { silent = false, redirectToHistory = true } = options;
+      if (!currentResultBundle) {
+        const { clinical, lifestyle } = readFormValues();
+        currentResultBundle = computeSimulatedRisk(clinical, lifestyle);
+      }
+
+      const c = currentResultBundle.inputs.clinical;
+      const l = currentResultBundle.inputs.lifestyle;
+      const uid = appState.session.userId;
+
+      const record = {
+        id: `hist_${Date.now()}`,
+        user_id: uid,
+        created_at: formatNowTimestamp(),
+        p1: currentResultBundle.p1,
+        percent: Math.round(currentResultBundle.percent),
+        level: currentResultBundle.level,
+        level_key: currentResultBundle.level_key,
+        bmi: l.bmi,
+        summary: `BMI ${l.bmi.toFixed(1)} · HA nghỉ ${c.trestbps} mmHg · Chol ${c.chol} mg/dL`,
+        inputs: currentResultBundle.inputs
+      };
+
+      // Tránh lưu trùng 2 lần liên tiếp cho cùng tài khoản với cùng bộ chỉ số
+      const latestForUser = appState.history.find(item => item.user_id === uid);
+      const isDuplicateLatest =
+        latestForUser &&
+        latestForUser.percent === record.percent &&
+        latestForUser.summary === record.summary &&
+        JSON.stringify(latestForUser.inputs) === JSON.stringify(record.inputs);
+
+      if (!isDuplicateLatest) {
+        await BackendHooks.persistAssessmentRecord(appState, record);
+
+        const supabasePayload = {
+          patient_name: appState.session.fullName || appState.session.email || 'Khách',
+          age: Number(c.age),
+          sex: Number(c.sex) === 1 ? 'Nam' : 'Nữ',
+          trestbps: Number(c.trestbps),
+          chol: Number(c.chol),
+          thalach: Number(c.thalach),
+          oldpeak: Number(c.oldpeak),
+          prediction_result: currentResultBundle.p1 >= 0.5
+            ? 'Nhóm 1 - Có nguy cơ bệnh tim'
+            : 'Nhóm 0 - Không có nguy cơ',
+          risk_probability: Number(currentResultBundle.percent),
+          risk_level: currentResultBundle.level,
+          height_cm: Number(l.height_cm),
+          weight_kg: Number(l.weight_kg),
+          bmi: Number(l.bmi),
+          systolic: Number(l.systolic),
+          diastolic: Number(l.diastolic),
+          inputs: {
+            ...c,
+            height_cm: Number(l.height_cm),
+            weight_kg: Number(l.weight_kg),
+            systolic: Number(l.systolic),
+            diastolic: Number(l.diastolic),
+            bmi: Number(l.bmi)
+          }
+        };
+
+        window.parent.postMessage({
+          type: 'CARDIOSCREEN_SAVE_ASSESSMENT',
+          payload: supabasePayload
+        }, '*');
+      }
+
+      if (!silent) {
+        showToast('Đã lưu lần đánh giá vào Lịch sử của tài khoản hiện tại.', 'success');
+      }
+      if (redirectToHistory) {
+        navigateTo('history');
+      }
+    }
+
+    async function handleAssessSubmit(event) {  
+      event.preventDefault();
+      const { clinical, lifestyle } = readFormValues();
+      const errors = validateInputs(clinical, lifestyle);
+      renderValidationErrors(errors);
+
+      if (errors.length > 0) {
+        showToast('Vui lòng sửa các trường chưa hợp lệ trước khi tính kết quả.', 'error');
+        return;
+      }
+
+      currentResultBundle = await BackendHooks.predictRisk(clinical, lifestyle);
+      renderResultPage(currentResultBundle);
+      await saveAssessmentToHistory({ silent: true, redirectToHistory: false });
+      navigateTo('result');
+      showToast(
+        `Đã tính (${Math.round(currentResultBundle.percent)}% · ${currentResultBundle.level}) và tự lưu vào Lịch sử.`,
+        'success'
+      );
+    }
+
+    function applySampleValues(preset) {
+      const sample = preset === 'high'
+        ? {
+            age: 63, sex: 1, cp: 0, trestbps: 164, chol: 278, fbs: 1,
+            restecg: 2, thalach: 122, exang: 1, oldpeak: 2.8, slope: 2, ca: 3, thal: 3,
+            height_cm: 166, weight_kg: 82, systolic: 164, diastolic: 98
+          }
+        : {
+            age: 52, sex: 1, cp: 0, trestbps: 138, chol: 236, fbs: 0,
+            restecg: 1, thalach: 154, exang: 1, oldpeak: 1.4, slope: 1, ca: 1, thal: 2,
+            height_cm: 170, weight_kg: 70, systolic: 136, diastolic: 86
+          };
+
+      document.getElementById('f_age').value = sample.age;
+      document.getElementById('f_sex').value = sample.sex;
+      document.getElementById('f_cp').value = sample.cp;
+      document.getElementById('f_trestbps').value = sample.trestbps;
+      document.getElementById('f_chol').value = sample.chol;
+      document.getElementById('f_fbs').value = sample.fbs;
+      document.getElementById('f_restecg').value = sample.restecg;
+      document.getElementById('f_thalach').value = sample.thalach;
+      document.getElementById('f_exang').value = sample.exang;
+      document.getElementById('f_oldpeak').value = sample.oldpeak;
+      document.getElementById('f_slope').value = sample.slope;
+      document.getElementById('f_ca').value = sample.ca;
+      document.getElementById('f_thal').value = sample.thal;
+
+      document.getElementById('l_height_cm').value = sample.height_cm;
+      document.getElementById('l_weight_kg').value = sample.weight_kg;
+      document.getElementById('l_systolic').value = sample.systolic;
+      document.getElementById('l_diastolic').value = sample.diastolic;
+
+      updateLiveBmiPreview();
+      renderValidationErrors([]);
+      showToast(preset === 'high' ? 'Đã điền mẫu nguy cơ cao.' : 'Đã điền mẫu nguy cơ trung bình.', 'info');
+    }
+
+    // =========================================================================
+    // 8. LỊCH SỬ (HISTORY), HỒ SƠ (PROFILE) & TÀI KHOẢN (AUTH)
+    // =========================================================================
+    function formatNowTimestamp() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    
+
+    function renderHistoryTable() {
+      const uid = appState.session.userId;
+      document.getElementById('historyOwnerLabel').textContent =
+        `${appState.session.fullName} (${appState.session.email} · ${uid})`;
+
+      const rows = appState.history.filter(item => item.user_id === uid);
+      const tbody = document.getElementById('historyTableRows');
+
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-slate-500 text-sm">
+              Chưa có lần đánh giá nào được lưu cho tài khoản này. Hãy thực hiện ở trang <strong>Sàng lọc</strong> và lưu kết quả.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const badgeStyles = {
+        low: 'bg-teal-100 text-teal-900 border-teal-200',
+        mid: 'bg-amber-100 text-amber-900 border-amber-200',
+        high: 'bg-rose-100 text-rose-900 border-rose-200'
+      };
+
+      tbody.innerHTML = rows.map(rec => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 pr-4 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(rec.created_at)}</td>
+          <td class="py-3.5 px-4 font-extrabold text-slate-900 whitespace-nowrap">${rec.percent}%</td>
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeStyles[rec.level_key] || badgeStyles.mid}">
+              ${escapeHtml(rec.level)}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-slate-600 text-xs sm:text-sm">${escapeHtml(rec.summary)}</td>
+          <td class="py-3.5 pl-4 text-right whitespace-nowrap">
+            <button type="button" onclick="inspectHistoryItem('${rec.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#0F4C81] bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
+              Xem kết quả
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function inspectHistoryItem(recId) {
+      const rec = appState.history.find(item => item.id === recId && item.user_id === appState.session.userId);
+      if (!rec) return;
+      currentResultBundle = computeSimulatedRisk(rec.inputs.clinical, rec.inputs.lifestyle);
+      renderResultPage(currentResultBundle);
+      navigateTo('result');
+    }
+
+    function clearCurrentUserHistory() {
+      const uid = appState.session.userId;
+      appState.history = appState.history.filter(item => item.user_id !== uid);
+      saveState(appState);
+      renderHistoryTable();
+      showToast('Đã xóa lịch sử đánh giá của tài khoản hiện tại.', 'warning');
+    }
+
+    function loadProfileForm() {
+      const uid = appState.session.userId;
+      const prof = appState.profiles[uid] || {
+        full_name: appState.session.fullName || '',
+        birth_year: 1990,
+        blood_type: 'Chưa rõ',
+        goal: '',
+        notes: ''
+      };
+      document.getElementById('prof_full_name').value = prof.full_name || '';
+      document.getElementById('prof_birth_year').value = prof.birth_year || 1990;
+      document.getElementById('prof_blood_type').value = prof.blood_type || 'Chưa rõ';
+      document.getElementById('prof_goal').value = prof.goal || '';
+      document.getElementById('prof_notes').value = prof.notes || '';
+    }
+
+    async function handleProfileSubmit(event) {
+    event.preventDefault();
+    if (!requireAuth('cập nhật hồ sơ cá nhân')) return;
+    const uid = appState.session.userId;
+      const updated = {
+        full_name: document.getElementById('prof_full_name').value.trim(),
+        birth_year: Number(document.getElementById('prof_birth_year').value) || 1990,
+        blood_type: document.getElementById('prof_blood_type').value,
+        goal: document.getElementById('prof_goal').value.trim(),
+        notes: document.getElementById('prof_notes').value.trim()
+      };
+      appState.session.fullName = updated.full_name || appState.session.fullName;
+      await BackendHooks.persistProfileData(appState, uid, updated);
+      syncHeaderSessionBadge();
+      showToast('Đã lưu hồ sơ cá nhân.', 'success');
+    }
+
+   function isAuthenticatedUser() {
+      return Boolean(appState && appState.session && appState.session.userId && !appState.session.isGuest);
+    }
+
+    function requireAuth(actionLabel = 'thực hiện chức năng này') {
+      if (isAuthenticatedUser()) return true;
+      showToast(`Vui lòng đăng nhập hoặc đăng ký tài khoản để ${actionLabel}.`, 'warning');
+      openAuthModal('login');
+      return false;
+    }
+
+    function openAuthModal(mode = 'login') {
+      switchAuthTab(mode);
+      const modal = document.getElementById('authModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchAuthTab(mode) {
+      appState.authTab = (mode === 'signup' || mode === 'register') ? 'signup' : 'login';
+      const isSignup = appState.authTab === 'signup';
+      const titleEl = document.getElementById('authModalTitle');
+      const nameField = document.getElementById('authFullNameField');
+      const submitBtn = document.getElementById('authSubmitActionBtn');
+      const loginBtn = document.getElementById('authModeLoginBtn');
+      const signupBtn = document.getElementById('authModeSignupBtn');
+
+      if (titleEl) titleEl.textContent = isSignup ? 'Đăng ký tài khoản mới' : 'Đăng nhập CardioScreen';
+      if (nameField) nameField.classList.toggle('hidden', !isSignup);
+      if (submitBtn) submitBtn.textContent = isSignup ? 'Tạo tài khoản & đăng nhập' : 'Đăng nhập';
+
+      if (loginBtn && signupBtn) {
+        loginBtn.className = !isSignup
+          ? 'py-2 rounded-xl bg-white text-[#0F4C81] shadow-sm transition'
+          : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
+        signupBtn.className = isSignup
+          ? 'py-2 rounded-xl bg-white text-[#0F4C81] shadow-sm transition'
+          : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function handleAuthModalSubmit(event) {
+      event.preventDefault();
+      const email = document.getElementById('authInputEmail').value.trim().toLowerCase();
+      const customName = document.getElementById('authInputName').value.trim();
+      const derivedName = customName || (email.split('@')[0] || 'Người dùng');
+      const uid = `usr_${hashText(email)}`;
+      applySession(uid, email, derivedName, false);
+      closeAuthModal();
+    }
+
+    function quickSwitchDemoAccount(email, fullName) {
+      const uid = email === 'user_a@cardioscreen.vn' ? 'usr_a_demo' : 'usr_b_demo';
+      applySession(uid, email, fullName, false);
+      closeAuthModal();
+    }
+
+    function signOutDemoSession() {
+      appState.session = null;
+      if (['assess', 'result', 'history', 'profile'].includes(appState.activePage)) {
+        appState.activePage = 'overview';
+      }
+      saveState(appState);
+      syncHeaderSessionBadge();
+      navigateTo(appState.activePage || 'overview');
+      closeAuthModal();
+      showToast('Đã đăng xuất khỏi tài khoản.', 'info');
+    }
+
+    function applySession(userId, email, fullName, isGuest) {
+      appState.session = { userId, email, fullName, isGuest: false };
+      if (!appState.profiles[userId]) {
+        appState.profiles[userId] = {
+          full_name: fullName,
+          birth_year: 1988,
+          blood_type: 'Chưa rõ',
+          goal: '',
+          notes: ''
+        };
+      }
+      saveState(appState);
+      syncHeaderSessionBadge();
+      renderHistoryTable();
+      loadProfileForm();
+      showToast(`Đã đăng nhập tài khoản ${fullName}.`, 'success');
+    }
+
+    function syncHeaderSessionBadge() {
+      const guestBox = document.getElementById('headerGuestActions');
+      const userBox = document.getElementById('headerUserActions');
+      const textEl = document.getElementById('headerSessionText');
+
+      if (!isAuthenticatedUser()) {
+        if (guestBox) {
+          guestBox.classList.remove('hidden');
+          guestBox.classList.add('flex');
+        }
+        if (userBox) {
+          userBox.classList.add('hidden');
+          userBox.classList.remove('flex');
+        }
+        if (textEl) textEl.textContent = '';
+      } else {
+        if (guestBox) {
+          guestBox.classList.add('hidden');
+          guestBox.classList.remove('flex');
+        }
+        if (userBox) {
+          userBox.classList.remove('hidden');
+          userBox.classList.add('flex');
+        }
+        if (textEl) textEl.textContent = appState.session.email || appState.session.fullName || 'Tài khoản';
+      }
+    }
+
+    function syncAuthPageUI() {
+      switchAuthTab(appState.authTab || 'login');
+    }
+
+    function hashText(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return Math.abs(h).toString(16).padStart(8, '0').slice(0, 8);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 9. KHỞI TẠO ỨNG DỤNG
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+    if (appState && appState.session && appState.session.isGuest) {
+      appState.session = null;
+      saveState(appState);
+    }
+    updateLiveBmiPreview();
+    syncHeaderSessionBadge();
+    if (isAuthenticatedUser()) {
+      const { clinical, lifestyle } = readFormValues();
+      currentResultBundle = computeSimulatedRisk(clinical, lifestyle);
+      renderResultPage(currentResultBundle);
+    }
+    const startPage = ['assess', 'result', 'history', 'profile'].includes(appState.activePage) && !isAuthenticatedUser()
+      ? 'overview'
+      : (appState.activePage || 'overview');
+    navigateTo(startPage);
+    });
+  </script>
+</body>
+</html>

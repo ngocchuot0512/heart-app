@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+</head>
+<body style="margin:0;padding:0;background:transparent;">
+  <script>
+    function sendToStreamlit(data) {
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:setComponentValue",
+        value: data
+      }, "*");
+    }
+
+    // Báo Streamlit component đã sẵn sàng
+    window.parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:componentReady",
+      apiVersion: 1
+    }, "*");
+
+    // Lắng nghe sự kiện lưu đánh giá từ landing.html
+    window.addEventListener("message", function (event) {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "CARDIOSCREEN_SAVE_ASSESSMENT" && msg.payload) {
+        sendToStreamlit({
+          event: "save_assessment",
+          ts: Date.now(),
+          payload: msg.payload
+        });
+      }
+    });
+  </script>
+</body>
+</html>
