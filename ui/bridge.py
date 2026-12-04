@@ -6,5 +6,5 @@ _bridge_component = components.declare_component("cardioscreen_bridge", path=str
 
 
 def poll_bridge_event(key: str = "cardioscreen_bridge_evt"):
-    """Nhận sự kiện gửi từ landing.html qua postMessage."""
+    """Nhận sự kiện gửi từ giao diện qua postMessage."""
     return _bridge_component(key=key, default=None)

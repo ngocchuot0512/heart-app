@@ -1491,12 +1491,12 @@
         await BackendHooks.persistAssessmentRecord(appState, record);
 
         const supabasePayload = {
-          patient_name: appState.session.fullName || appState.session.email || 'Khách',
-          age: Number(c.age),
+          patient_name: appState.session.fullName || appState.session.email || 'Người dùng',
+          age: Math.round(Number(c.age)),
           sex: Number(c.sex) === 1 ? 'Nam' : 'Nữ',
-          trestbps: Number(c.trestbps),
-          chol: Number(c.chol),
-          thalach: Number(c.thalach),
+          trestbps: Math.round(Number(c.trestbps)),
+          chol: Math.round(Number(c.chol)),
+          thalach: Math.round(Number(c.thalach)),
           oldpeak: Number(c.oldpeak),
           prediction_result: currentResultBundle.p1 >= 0.5
             ? 'Nhóm 1 - Có nguy cơ bệnh tim'
@@ -1506,24 +1506,19 @@
           height_cm: Number(l.height_cm),
           weight_kg: Number(l.weight_kg),
           bmi: Number(l.bmi),
-          systolic: Number(l.systolic),
-          diastolic: Number(l.diastolic),
-          inputs: {
-            ...c,
-            height_cm: Number(l.height_cm),
-            weight_kg: Number(l.weight_kg),
-            systolic: Number(l.systolic),
-            diastolic: Number(l.diastolic),
-            bmi: Number(l.bmi)
-          }
+          systolic: Math.round(Number(l.systolic)),
+          diastolic: Math.round(Number(l.diastolic))
         };
 
-        window.parent.postMessage({
+        const messageObj = {
           type: 'CARDIOSCREEN_SAVE_ASSESSMENT',
           payload: supabasePayload
-        }, '*');
+        };
+        window.postMessage(messageObj, '*');
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(messageObj, '*');
+        }
       }
-
       if (!silent) {
         showToast('Đã lưu lần đánh giá vào Lịch sử của tài khoản hiện tại.', 'success');
       }

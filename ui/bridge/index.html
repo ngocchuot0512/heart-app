@@ -13,15 +13,7 @@
       }, "*");
     }
 
-    // Báo Streamlit component đã sẵn sàng
-    window.parent.postMessage({
-      isStreamlitMessage: true,
-      type: "streamlit:componentReady",
-      apiVersion: 1
-    }, "*");
-
-    // Lắng nghe sự kiện lưu đánh giá từ landing.html
-    window.addEventListener("message", function (event) {
+    function handleIncomingMessage(event) {
       const msg = event.data;
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "CARDIOSCREEN_SAVE_ASSESSMENT" && msg.payload) {
@@ -31,7 +23,22 @@
           payload: msg.payload
         });
       }
-    });
+    }
+
+    window.addEventListener("message", handleIncomingMessage);
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.addEventListener("message", handleIncomingMessage);
+      }
+    } catch (e) {
+      // Bỏ qua nếu trình duyệt chặn truy cập cross-frame trực tiếp
+    }
+
+    window.parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:componentReady",
+      apiVersion: 1
+    }, "*");
   </script>
 </body>
 </html>
