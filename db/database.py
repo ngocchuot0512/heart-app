@@ -36,7 +36,7 @@ def _credentials():
 
 
 def get_client() -> Client | None:
-    """Tái sử dụng client trong phiên làm việc và khôi phục session nếu có."""
+    """Tái sử dụng client trong phiên làm việc để tránh gọi lại set_session() qua mạng mỗi lần chuyển trang."""
     url, key = _credentials()
     if not url or not key:
         return None
@@ -53,16 +53,51 @@ def get_client() -> Client | None:
             if res and res.session:
                 st.session_state["access_token"] = res.session.access_token
                 st.session_state["refresh_token"] = res.session.refresh_token
-                if res.user:
-                    st.session_state["user"] = res.user
         except Exception:
             pass
     st.session_state["_sb_client"] = client
     return client
 
 
-def is_authenticated() -> bool:
-    return get_client() is not None and "user" in st.session_state and st.session_state["user"] is not None
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_history(user_id: str, access_token: str):
+    c = get_client()
+    r = c.table("diagnosis_history").select("*").order("created_at", desc=False).execute()
+    return r.data
+
+
+def fetch_history():
+    """RLS đảm bảo chỉ trả về bản ghi phù hợp với quyền truy cập hiện tại."""
+    c = get_client()
+    if c is None:
+        return None, NOT_CONFIGURED
+    try:
+        user = st.session_state.get("user")
+        if user is not None and getattr(user, "id", None):
+            data = _cached_history(user.id, st.session_state.get("access_token", ""))
+            return data, None
+        r = c.table("diagnosis_history").select("*").order("created_at", desc=False).execute()
+        return r.data or [], None
+    except Exception as e:
+        return None, f"Không thể đọc dữ liệu: {e}"
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def _cached_profile(user_id: str, access_token: str):
+    c = get_client()
+    r = c.table("profiles").select("*").eq("user_id", user_id).execute()
+    return r.data[0] if r.data else {}
+
+
+def get_profile():
+    c = get_client()
+    if c is None or "user" not in st.session_state:
+        return None, "Vui lòng đăng nhập."
+    try:
+        data = _cached_profile(st.session_state["user"].id, st.session_state.get("access_token", ""))
+        return data, None
+    except Exception as e:
+        return None, f"Không thể đọc hồ sơ: {e}"
 
 
 # ---------------- Xác thực ----------------
@@ -72,15 +107,8 @@ def sign_up(email: str, password: str):
         return False, NOT_CONFIGURED
     try:
         res = c.auth.sign_up({"email": email, "password": password})
-        if res.session and res.user:
-            st.session_state["user"] = res.user
-            st.session_state["access_token"] = res.session.access_token
-            st.session_state["refresh_token"] = res.session.refresh_token
-            _cached_history.clear()
-            _cached_profile.clear()
-            return True, "Đăng ký và đăng nhập thành công!"
         if res.user:
-            return True, "Đăng ký thành công! Vui lòng xác nhận email (nếu được bật) rồi đăng nhập."
+            return True, "Đăng ký thành công! Nếu dự án bật xác nhận email, hãy kiểm tra hộp thư rồi đăng nhập."
         return False, "Không thể tạo tài khoản."
     except Exception as e:
         return False, f"Lỗi đăng ký: {e}"
@@ -119,59 +147,38 @@ def sign_out():
 
 # ---------------- Lịch sử đánh giá ----------------
 def _sanitize_history_payload(raw: dict) -> dict:
-    cleaned = {}
-    for k, v in (raw or {}).items():
-        if k in ALLOWED_HISTORY_COLUMNS and v is not None:
-            cleaned[k] = v
-    return cleaned
+    return {
+        k: v for k, v in (raw or {}).items()
+        if k in ALLOWED_HISTORY_COLUMNS and v is not None
+    }
 
 
 def save_assessment(record: dict):
+    """Lưu tự động bản ghi sàng lọc lên diagnosis_history cho mọi người dùng."""
     c = get_client()
     if c is None:
         return False, NOT_CONFIGURED
-    if "user" not in st.session_state or st.session_state["user"] is None:
-        return False, "Chưa có phiên đăng nhập Supabase ở backend (hãy đăng nhập trên thanh đăng nhập của ứng dụng)."
     try:
-        user_id = st.session_state["user"].id
         row = _sanitize_history_payload(record)
-        row["user_id"] = user_id
+        user = st.session_state.get("user")
+        if user is not None and getattr(user, "id", None):
+            row["user_id"] = user.id
         if not row.get("patient_name"):
-            row["patient_name"] = getattr(st.session_state["user"], "email", None) or "Người dùng"
+            row["patient_name"] = "Người dùng sàng lọc"
 
-        c.table("diagnosis_history").insert(row).execute()
+        c.table("diagnosis_history").insert(row, returning="minimal").execute()
         _cached_history.clear()
         return True, "Đã lưu lần đánh giá vào lịch sử."
     except Exception as e:
         return False, f"Lỗi khi lưu dữ liệu: {e}"
 
 
-@st.cache_data(ttl=30, show_spinner=False)
-def _cached_history(user_id: str, access_token: str):
-    c = get_client()
-    r = c.table("diagnosis_history").select("*").order("created_at", desc=True).execute()
-    return r.data or []
-
-
-def fetch_history():
-    """RLS đảm bảo chỉ trả về bản ghi của người dùng hiện tại."""
-    if not is_authenticated():
-        return None, "Vui lòng đăng nhập để xem lịch sử."
-    try:
-        user = st.session_state["user"]
-        data = _cached_history(user.id, st.session_state.get("access_token", ""))
-        return data, None
-    except Exception as e:
-        return None, f"Không thể đọc dữ liệu: {e}"
-
-
 def delete_all_history():
-    if not is_authenticated():
+    c = get_client()
+    if c is None or "user" not in st.session_state:
         return False, "Vui lòng đăng nhập."
     try:
-        c = get_client()
-        user_id = st.session_state["user"].id
-        c.table("diagnosis_history").delete().eq("user_id", user_id).execute()
+        c.table("diagnosis_history").delete().eq("user_id", st.session_state["user"].id).execute()
         _cached_history.clear()
         return True, "Đã xóa toàn bộ lịch sử đánh giá của bạn."
     except Exception as e:
@@ -179,31 +186,12 @@ def delete_all_history():
 
 
 # ---------------- Hồ sơ cá nhân ----------------
-@st.cache_data(ttl=60, show_spinner=False)
-def _cached_profile(user_id: str, access_token: str):
-    c = get_client()
-    r = c.table("profiles").select("*").eq("user_id", user_id).execute()
-    return r.data[0] if r.data else {}
-
-
-def get_profile():
-    if not is_authenticated():
-        return None, "Vui lòng đăng nhập."
-    try:
-        user = st.session_state["user"]
-        data = _cached_profile(user.id, st.session_state.get("access_token", ""))
-        return data, None
-    except Exception as e:
-        return None, f"Không thể đọc hồ sơ: {e}"
-
-
 def upsert_profile(data: dict):
-    if not is_authenticated():
+    c = get_client()
+    if c is None or "user" not in st.session_state:
         return False, "Vui lòng đăng nhập."
     try:
-        c = get_client()
-        user_id = st.session_state["user"].id
-        c.table("profiles").upsert({**data, "user_id": user_id}).execute()
+        c.table("profiles").upsert({**data, "user_id": st.session_state["user"].id}).execute()
         _cached_profile.clear()
         return True, "Đã cập nhật hồ sơ."
     except Exception as e:

@@ -44,43 +44,7 @@ if not LANDING_PATH.exists():
     st.error(f"Không tìm thấy file giao diện: {LANDING_PATH}")
     st.stop()
 
-# Thanh xác thực Supabase Auth để đồng bộ phiên lưu RLS lên bảng diagnosis_history
-with st.expander(
-    "🔐 Phiên Supabase Auth (bắt buộc để lưu dữ liệu lên bảng diagnosis_history)",
-    expanded=not database.is_authenticated(),
-):
-    if database.is_authenticated():
-        user_email = getattr(st.session_state.get("user"), "email", "") or "Tài khoản"
-        c1, c2 = st.columns([4, 1])
-        c1.success(f"Đã kết nối phiên Supabase Auth: **{user_email}**")
-        if c2.button("Đăng xuất Supabase", use_container_width=True):
-            database.sign_out()
-            st.rerun()
-    else:
-        tab_login, tab_signup = st.tabs(["Đăng nhập", "Đăng ký"])
-        with tab_login:
-            with st.form("sb_login_form"):
-                email_in = st.text_input("Email")
-                pass_in = st.text_input("Mật khẩu", type="password")
-                if st.form_submit_button("Đăng nhập Supabase"):
-                    ok, msg = database.sign_in(email_in.strip(), pass_in)
-                    if ok:
-                        st.success(msg)
-                        st.rerun()
-                    else:
-                        st.error(msg)
-        with tab_signup:
-            with st.form("sb_signup_form"):
-                email_up = st.text_input("Email đăng ký")
-                pass_up = st.text_input("Mật khẩu (tối thiểu 6 ký tự)", type="password")
-                if st.form_submit_button("Tạo tài khoản Supabase"):
-                    ok, msg = database.sign_up(email_up.strip(), pass_up)
-                    if ok:
-                        st.success(msg)
-                        if database.is_authenticated():
-                            st.rerun()
-                    else:
-                        st.error(msg)
+
 
 html_content = LANDING_PATH.read_text(encoding="utf-8")
 components.html(html_content, height=1100, scrolling=True)
