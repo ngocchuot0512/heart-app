@@ -2,61 +2,61 @@
   "test": [
     {
       "Mô hình": "SVM (tối ưu)",
-      "Accuracy (%)": 80.33,
-      "Precision (%)": 80.0,
-      "Recall (%)": 84.85,
-      "F1-Score (%)": 82.35,
-      "ROC-AUC": 0.8582
+      "Accuracy (%)": 83.61,
+      "Precision (%)": 87.5,
+      "Recall (%)": 75.0,
+      "F1-Score (%)": 80.77,
+      "ROC-AUC": 0.9058
     },
     {
       "Mô hình": "Logistic Regression",
-      "Accuracy (%)": 80.33,
-      "Precision (%)": 80.0,
-      "Recall (%)": 84.85,
-      "F1-Score (%)": 82.35,
-      "ROC-AUC": 0.8712
+      "Accuracy (%)": 81.97,
+      "Precision (%)": 84.0,
+      "Recall (%)": 75.0,
+      "F1-Score (%)": 79.25,
+      "ROC-AUC": 0.9102
     },
     {
       "Mô hình": "Random Forest",
-      "Accuracy (%)": 75.41,
-      "Precision (%)": 76.47,
-      "Recall (%)": 78.79,
-      "F1-Score (%)": 77.61,
-      "ROC-AUC": 0.868
+      "Accuracy (%)": 80.33,
+      "Precision (%)": 78.57,
+      "Recall (%)": 78.57,
+      "F1-Score (%)": 78.57,
+      "ROC-AUC": 0.8966
     },
     {
       "Mô hình": "KNN (k=5)",
       "Accuracy (%)": 78.69,
-      "Precision (%)": 77.78,
-      "Recall (%)": 84.85,
-      "F1-Score (%)": 81.16,
-      "ROC-AUC": 0.8377
+      "Precision (%)": 75.86,
+      "Recall (%)": 78.57,
+      "F1-Score (%)": 77.19,
+      "ROC-AUC": 0.8874
     }
   ],
   "cv": [
     {
       "Mô hình": "SVM (tối ưu)",
-      "CV Accuracy (%)": "84.1 ± 4.1",
-      "CV Recall (%)": "90.8 ± 8.6",
-      "CV ROC-AUC": "0.908 ± 0.018"
+      "CV Accuracy (%)": "84.4 ± 2.3",
+      "CV Recall (%)": "77.5 ± 6.2",
+      "CV ROC-AUC": "0.918 ± 0.019"
     },
     {
       "Mô hình": "Logistic Regression",
-      "CV Accuracy (%)": "83.1 ± 2.8",
-      "CV Recall (%)": "86.6 ± 9.9",
-      "CV ROC-AUC": "0.905 ± 0.018"
+      "CV Accuracy (%)": "84.8 ± 2.5",
+      "CV Recall (%)": "80.4 ± 6.8",
+      "CV ROC-AUC": "0.917 ± 0.022"
     },
     {
       "Mô hình": "Random Forest",
-      "CV Accuracy (%)": "81.5 ± 4.0",
-      "CV Recall (%)": "84.1 ± 8.4",
-      "CV ROC-AUC": "0.908 ± 0.013"
+      "CV Accuracy (%)": "82.5 ± 2.6",
+      "CV Recall (%)": "79.7 ± 6.9",
+      "CV ROC-AUC": "0.909 ± 0.015"
     },
     {
       "Mô hình": "KNN (k=5)",
-      "CV Accuracy (%)": "80.8 ± 2.7",
-      "CV Recall (%)": "86.0 ± 4.1",
-      "CV ROC-AUC": "0.884 ± 0.020"
+      "CV Accuracy (%)": "82.5 ± 4.7",
+      "CV Recall (%)": "80.5 ± 9.1",
+      "CV ROC-AUC": "0.879 ± 0.032"
     }
   ]
 }

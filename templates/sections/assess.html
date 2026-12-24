@@ -1,0 +1,251 @@
+<section id="view-assess" class="app-view hidden space-y-6">
+  <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#159B91]">Sàng lọc nguy cơ bệnh tim mạch</span>
+        <h1 class="text-xl sm:text-2xl font-bold text-[#123B50] mt-0.5">Biểu mẫu sàng lọc 13 đặc trưng (Multi-step Form)</h1>
+        <p class="text-xs sm:text-sm text-[#64748B] mt-1">Giữ đúng tên đặc trưng, thứ tự và mã hóa của bộ 13 biến đầu vào: <code class="text-xs text-[#123B50]">age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal</code>.</p>
+      </div>
+      <div id="assessStepIndicator" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] text-xs font-bold text-[#123B50] shrink-0">
+        Bước 1 / 4 · Thông tin cơ bản
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="mt-4">
+      <div class="w-full h-2 rounded-full bg-[#F4F8FA] border border-[#E5EAF0] overflow-hidden">
+        <div id="assessProgressBar" class="h-full bg-[#159B91] transition-all duration-300" style="width: 25%"></div>
+      </div>
+      <div class="grid grid-cols-4 gap-2 mt-2 text-[11px] font-semibold text-[#64748B]">
+        <button type="button" onclick="goAssessStep(1)" class="step-tab text-left text-[#123B50]">1. Cơ bản</button>
+        <button type="button" onclick="goAssessStep(2)" class="step-tab text-left">2. Chỉ số sức khỏe</button>
+        <button type="button" onclick="goAssessStep(3)" class="step-tab text-left">3. Chuyên môn</button>
+        <button type="button" onclick="goAssessStep(4)" class="step-tab text-left">4. Rà soát &amp; Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Validation Error Box -->
+  <div id="assessErrorsBox" class="hidden rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-red-900">
+    <div class="font-bold mb-1">Vui lòng kiểm tra lại dữ liệu nhập:</div>
+    <ul id="assessErrorsList" class="list-disc pl-5 space-y-1"></ul>
+  </div>
+
+  <form id="screeningWizardForm" onsubmit="submitScreeningWizard(event)" novalidate class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-7 shadow-sm space-y-6">
+
+    <!-- STEP 1: Thông tin cơ bản -->
+    <div id="assessStep1" class="assess-step space-y-5">
+      <div class="border-b border-[#E5EAF0] pb-3">
+        <h2 class="text-lg font-bold text-[#123B50]">Bước 1 – Thông tin cơ bản</h2>
+        <p class="text-xs text-[#64748B]">Nhập tuổi và mã hóa giới tính theo chuẩn dữ liệu đầu vào.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label for="in_age" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            1. Tuổi (<code class="font-mono">age</code>) · Đơn vị: năm <span class="text-red-600">*</span>
+          </label>
+          <input id="in_age" type="number" min="1" max="120" step="1" placeholder="VD: 54" class="cs-input" />
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Tuổi của người được sàng lọc (số nguyên hợp lệ từ 1 đến 120).</p>
+        </div>
+
+        <div>
+          <label for="in_sex" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            2. Giới tính (<code class="font-mono">sex</code>) · Mã hóa: 0 / 1 <span class="text-red-600">*</span>
+          </label>
+          <select id="in_sex" class="cs-input">
+            <option value="">-- Chọn mã giới tính --</option>
+            <option value="1">1 — Nam</option>
+            <option value="0">0 — Nữ</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Giá trị phân loại mã hóa 1 (Nam) hoặc 0 (Nữ).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Chỉ số sức khỏe -->
+    <div id="assessStep2" class="assess-step hidden space-y-5">
+      <div class="border-b border-[#E5EAF0] pb-3">
+        <h2 class="text-lg font-bold text-[#123B50]">Bước 2 – Chỉ số sức khỏe</h2>
+        <p class="text-xs text-[#64748B]">Các chỉ số huyết áp nghỉ, cholesterol, đường huyết lúc đói và nhịp tim tối đa.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label for="in_trestbps" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            4. Huyết áp khi nghỉ ngơi (<code class="font-mono">trestbps</code>) · Đơn vị: mmHg <span class="text-red-600">*</span>
+          </label>
+          <input id="in_trestbps" type="number" min="50" max="260" step="1" placeholder="VD: 130" class="cs-input" />
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Huyết áp tâm thu đo khi nghỉ ngơi (mmHg).</p>
+        </div>
+
+        <div>
+          <label for="in_chol" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            5. Cholesterol huyết thanh (<code class="font-mono">chol</code>) · Đơn vị: mg/dL <span class="text-red-600">*</span>
+          </label>
+          <input id="in_chol" type="number" min="80" max="700" step="1" placeholder="VD: 220" class="cs-input" />
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Nồng độ cholesterol huyết thanh (mg/dL).</p>
+        </div>
+
+        <div>
+          <label for="in_fbs" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            6. Đường huyết lúc đói (<code class="font-mono">fbs</code>) · Ngưỡng: &gt; 120 mg/dL <span class="text-red-600">*</span>
+          </label>
+          <select id="in_fbs" class="cs-input">
+            <option value="">-- Chọn trạng thái đường huyết đói --</option>
+            <option value="0">0 — Đường huyết lúc đói ≤ 120 mg/dL</option>
+            <option value="1">1 — Đường huyết lúc đói &gt; 120 mg/dL</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Mã hóa 1 nếu đường huyết lúc đói lớn hơn 120 mg/dL, ngược lại 0.</p>
+        </div>
+
+        <div>
+          <label for="in_thalach" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            8. Nhịp tim tối đa đạt được (<code class="font-mono">thalach</code>) · Đơn vị: bpm <span class="text-red-600">*</span>
+          </label>
+          <input id="in_thalach" type="number" min="40" max="240" step="1" placeholder="VD: 150" class="cs-input" />
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Nhịp tim cao nhất ghi nhận được (nhịp/phút).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Thông tin chuyên môn -->
+    <div id="assessStep3" class="assess-step hidden space-y-5">
+      <div class="border-b border-[#E5EAF0] pb-3">
+        <h2 class="text-lg font-bold text-[#123B50]">Bước 3 – Thông tin chuyên môn</h2>
+        <p class="text-xs text-[#64748B]">Các đặc trưng chuyên môn còn lại trong bộ 13 đặc trưng lâm sàng.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div>
+          <label for="in_cp" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            3. Loại đau ngực (<code class="font-mono">cp</code>) <span class="text-red-600">*</span>
+          </label>
+          <select id="in_cp" class="cs-input">
+            <option value="">-- Chọn loại đau ngực --</option>
+            <option value="0">0 — Không có triệu chứng (Asymptomatic)</option>
+            <option value="1">1 — Đau thắt ngực không điển hình (Atypical angina)</option>
+            <option value="2">2 — Đau không do đau thắt ngực (Non-anginal pain)</option>
+            <option value="3">3 — Đau thắt ngực điển hình (Typical angina)</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Phân loại kiểu đau ngực theo chuẩn dữ liệu.</p>
+        </div>
+
+        <div>
+          <label for="in_restecg" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            7. Điện tâm đồ lúc nghỉ (<code class="font-mono">restecg</code>) <span class="text-red-600">*</span>
+          </label>
+          <select id="in_restecg" class="cs-input">
+            <option value="">-- Chọn kết quả ECG nghỉ --</option>
+            <option value="0">0 — Phì đại thất trái có thể / xác định</option>
+            <option value="1">1 — Bình thường</option>
+            <option value="2">2 — Bất thường sóng ST-T</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Kết quả điện tâm đồ khi nghỉ ngơi.</p>
+        </div>
+
+        <div>
+          <label for="in_exang" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            9. Đau thắt ngực do gắng sức (<code class="font-mono">exang</code>) <span class="text-red-600">*</span>
+          </label>
+          <select id="in_exang" class="cs-input">
+            <option value="">-- Chọn trạng thái --</option>
+            <option value="0">0 — Không</option>
+            <option value="1">1 — Có</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Có xuất hiện đau thắt ngực khi vận động/gắng sức hay không.</p>
+        </div>
+
+        <div>
+          <label for="in_oldpeak" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            10. Chênh đoạn ST (<code class="font-mono">oldpeak</code>) · Đơn vị: mm / mức chênh <span class="text-red-600">*</span>
+          </label>
+          <input id="in_oldpeak" type="number" min="0" max="10" step="0.1" placeholder="VD: 1.0" class="cs-input" />
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Độ chênh xuống của đoạn ST khi gắng sức so với lúc nghỉ.</p>
+        </div>
+
+        <div>
+          <label for="in_slope" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            11. Độ dốc đoạn ST (<code class="font-mono">slope</code>) <span class="text-red-600">*</span>
+          </label>
+          <select id="in_slope" class="cs-input">
+            <option value="">-- Chọn độ dốc ST --</option>
+            <option value="0">0 — Dốc xuống (Downsloping)</option>
+            <option value="1">1 — Phẳng / Ngang (Flat)</option>
+            <option value="2">2 — Dốc lên (Upsloping)</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Hình dạng độ dốc đoạn ST đỉnh gắng sức.</p>
+        </div>
+
+        <div>
+          <label for="in_ca" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            12. Số mạch máu chính (<code class="font-mono">ca</code>) · 0–4 <span class="text-red-600">*</span>
+          </label>
+          <select id="in_ca" class="cs-input">
+            <option value="">-- Chọn số mạch --</option>
+            <option value="0">0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Số mạch máu chính được ghi nhận theo mã 0–4.</p>
+        </div>
+
+        <div>
+          <label for="in_thal" class="block text-xs font-bold text-[#123B50] mb-1.5">
+            13. Chỉ số Thalassemia (<code class="font-mono">thal</code>) <span class="text-red-600">*</span>
+          </label>
+          <select id="in_thal" class="cs-input">
+            <option value="">-- Chọn giá trị thal --</option>
+            <option value="0">0 — Không xác định / Khác</option>
+            <option value="1">1 — Khiếm khuyết cố định (Fixed defect)</option>
+            <option value="2">2 — Bình thường (Normal)</option>
+            <option value="3">3 — Khiếm khuyết có thể đảo ngược (Reversible defect)</option>
+          </select>
+          <p class="text-[11px] text-[#64748B] mt-1">Giải thích: Giá trị phân loại thal theo chuẩn dữ liệu.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: Xem lại dữ liệu trước khi gửi & Xác nhận -->
+    <div id="assessStep4" class="assess-step hidden space-y-5">
+      <div class="border-b border-[#E5EAF0] pb-3">
+        <h2 class="text-lg font-bold text-[#123B50]">Bước 4 – Xem lại 13 đặc trưng &amp; Xác nhận sàng lọc</h2>
+        <p class="text-xs text-[#64748B]">Đối chiếu toàn bộ 13 trường theo đúng thứ tự trước khi thực hiện sàng lọc.</p>
+      </div>
+
+      <div id="assessReviewGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+
+      <div class="rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] p-4 space-y-3">
+        <label class="flex items-start gap-2.5 text-xs text-[#123B50] font-medium cursor-pointer">
+          <input id="assessConfirmCheckbox" type="checkbox" class="mt-0.5 rounded border-[#E5EAF0] text-[#159B91] focus:ring-[#159B91]" />
+          <span>
+            Tôi xác nhận các thông số trên do tôi nhập để phục vụ sàng lọc tham khảo; tôi hiểu rằng hệ thống không thay thế chẩn đoán của bác sĩ.
+          </span>
+        </label>
+        <p class="text-[11px] text-[#64748B]">
+          Lưu ý kết nối mô hình: Nếu chưa cấu hình endpoint Flask/SVM thực tế (<code class="font-mono">heart_svm_bundle.pkl</code>), hệ thống sẽ thông báo rõ trạng thái dịch vụ ML và không bịa điểm dự đoán giả.
+        </p>
+      </div>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="pt-4 border-t border-[#E5EAF0] flex flex-wrap items-center justify-between gap-3">
+      <button type="button" id="assessPrevBtn" onclick="prevAssessStep()" class="hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F4F8FA] text-[#123B50] border border-[#E5EAF0] text-sm font-semibold transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại</span>
+      </button>
+      <div class="ml-auto flex items-center gap-3">
+        <button type="button" id="assessNextBtn" onclick="nextAssessStep()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#123B50] hover:bg-[#0d2b3b] text-white text-sm font-semibold transition">
+          <span>Tiếp tục</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <button type="submit" id="assessSubmitBtn" class="hidden inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#159B91] hover:bg-[#117e76] text-white text-sm font-semibold transition shadow-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>Thực hiện sàng lọc</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</section>

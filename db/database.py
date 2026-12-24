@@ -5,6 +5,7 @@ import streamlit as st
 from supabase import create_client, Client
 
 NOT_CONFIGURED = "Chưa cấu hình Supabase (thiếu SUPABASE_URL / SUPABASE_KEY trong secrets)."
+AUTH_REQUIRED = "Vui lòng đăng nhập để thực hiện thao tác này."
 
 # Chỉ giữ các cột có tồn tại trong bảng public.diagnosis_history trên Supabase
 ALLOWED_HISTORY_COLUMNS = {
@@ -35,49 +36,66 @@ def _credentials():
     return os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_KEY")
 
 
+def get_current_user():
+    """Trả về user hiện tại nếu đã đăng nhập hợp lệ, ngược lại trả về None."""
+    user = st.session_state.get("user")
+    if user is not None and getattr(user, "id", None):
+        return user
+    return None
+
+
+
 def get_client() -> Client | None:
-    """Tái sử dụng client trong phiên làm việc để tránh gọi lại set_session() qua mạng mỗi lần chuyển trang."""
+    """Tạo và tái sử dụng Supabase client với phiên đăng nhập hiện tại."""
     url, key = _credentials()
+
     if not url or not key:
         return None
-    if "_sb_client" in st.session_state:
-        return st.session_state["_sb_client"]
 
-    client = create_client(url, key)
-    if "access_token" in st.session_state and "refresh_token" in st.session_state:
+    if "_sb_client" in st.session_state:
+        client = st.session_state["_sb_client"]
+    else:
+        client = create_client(url, key)
+        st.session_state["_sb_client"] = client
+
+    access_token = st.session_state.get("access_token")
+    refresh_token = st.session_state.get("refresh_token")
+
+    if access_token and refresh_token:
         try:
-            res = client.auth.set_session(
-                st.session_state["access_token"],
-                st.session_state["refresh_token"],
-            )
-            if res and res.session:
-                st.session_state["access_token"] = res.session.access_token
-                st.session_state["refresh_token"] = res.session.refresh_token
-        except Exception:
-            pass
-    st.session_state["_sb_client"] = client
+            client.auth.set_session(access_token, refresh_token)
+        except Exception as e:
+            print("Lỗi khôi phục phiên Supabase:", e)
+            return None
+
     return client
+
 
 
 @st.cache_data(ttl=60, show_spinner=False)
 def _cached_history(user_id: str, access_token: str):
     c = get_client()
-    r = c.table("diagnosis_history").select("*").order("created_at", desc=False).execute()
+    r = (
+        c.table("diagnosis_history")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("created_at", desc=False)
+        .execute()
+    )
     return r.data
 
 
 def fetch_history():
-    """RLS đảm bảo chỉ trả về bản ghi phù hợp với quyền truy cập hiện tại."""
+    """Chỉ trả về lịch sử khi người dùng đã đăng nhập."""
     c = get_client()
     if c is None:
         return None, NOT_CONFIGURED
+    user = get_current_user()
+    if user is None:
+        return [], AUTH_REQUIRED
     try:
-        user = st.session_state.get("user")
-        if user is not None and getattr(user, "id", None):
-            data = _cached_history(user.id, st.session_state.get("access_token", ""))
-            return data, None
-        r = c.table("diagnosis_history").select("*").order("created_at", desc=False).execute()
-        return r.data or [], None
+        data = _cached_history(user.id, st.session_state.get("access_token", ""))
+        return data or [], None
     except Exception as e:
         return None, f"Không thể đọc dữ liệu: {e}"
 
@@ -91,10 +109,11 @@ def _cached_profile(user_id: str, access_token: str):
 
 def get_profile():
     c = get_client()
-    if c is None or "user" not in st.session_state:
-        return None, "Vui lòng đăng nhập."
+    user = get_current_user()
+    if c is None or user is None:
+        return None, AUTH_REQUIRED
     try:
-        data = _cached_profile(st.session_state["user"].id, st.session_state.get("access_token", ""))
+        data = _cached_profile(user.id, st.session_state.get("access_token", ""))
         return data, None
     except Exception as e:
         return None, f"Không thể đọc hồ sơ: {e}"
@@ -154,17 +173,25 @@ def _sanitize_history_payload(raw: dict) -> dict:
 
 
 def save_assessment(record: dict):
-    """Lưu tự động bản ghi sàng lọc lên diagnosis_history cho mọi người dùng."""
+    """Chỉ lưu bản ghi sàng lọc lên diagnosis_history khi đã đăng nhập."""
     c = get_client()
     if c is None:
         return False, NOT_CONFIGURED
+    user = get_current_user()
+    if user is None:
+        return False, AUTH_REQUIRED
     try:
         row = _sanitize_history_payload(record)
-        user = st.session_state.get("user")
-        if user is not None and getattr(user, "id", None):
-            row["user_id"] = user.id
+        row["user_id"] = user.id
+        session = c.auth.get_session()
+
+        if not session or not session.user:
+            return False, "Phiên Supabase không hợp lệ. Vui lòng đăng nhập lại."
+
+        if session.user.id != user.id:
+            return False, "UUID phiên đăng nhập không khớp tài khoản."
         if not row.get("patient_name"):
-            row["patient_name"] = "Người dùng sàng lọc"
+            row["patient_name"] = user.email or "Người dùng sàng lọc"
 
         c.table("diagnosis_history").insert(row, returning="minimal").execute()
         _cached_history.clear()
@@ -175,10 +202,11 @@ def save_assessment(record: dict):
 
 def delete_all_history():
     c = get_client()
-    if c is None or "user" not in st.session_state:
-        return False, "Vui lòng đăng nhập."
+    user = get_current_user()
+    if c is None or user is None:
+        return False, AUTH_REQUIRED
     try:
-        c.table("diagnosis_history").delete().eq("user_id", st.session_state["user"].id).execute()
+        c.table("diagnosis_history").delete().eq("user_id", user.id).execute()
         _cached_history.clear()
         return True, "Đã xóa toàn bộ lịch sử đánh giá của bạn."
     except Exception as e:
@@ -188,10 +216,11 @@ def delete_all_history():
 # ---------------- Hồ sơ cá nhân ----------------
 def upsert_profile(data: dict):
     c = get_client()
-    if c is None or "user" not in st.session_state:
-        return False, "Vui lòng đăng nhập."
+    user = get_current_user()
+    if c is None or user is None:
+        return False, AUTH_REQUIRED
     try:
-        c.table("profiles").upsert({**data, "user_id": st.session_state["user"].id}).execute()
+        c.table("profiles").upsert({**data, "user_id": user.id}).execute()
         _cached_profile.clear()
         return True, "Đã cập nhật hồ sơ."
     except Exception as e:

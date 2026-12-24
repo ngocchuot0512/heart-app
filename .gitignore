@@ -1,4 +1,11 @@
 .streamlit/secrets.toml
 __pycache__/
-*.pyc
+*.py[cod]
 venv/
+.venv/
+.env
+.env.*
+client_secret*.json
+.DS_Store
+.agents/
+design-system/

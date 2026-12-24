@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioScreen – Heart Health Screening System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: '#123B50',
+            teal: '#159B91',
+            canvas: '#F4F8FA',
+            ink: '#1F2937',
+            muted: '#64748B',
+            line: '#E5EAF0',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F8FA;
+      color: #1F2937;
+    }
+    body.is-auth-view .top-emergency-strip {
+      display: none;
+    }
+    .cs-input {
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid #E5EAF0;
+      background-color: #FFFFFF;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.875rem;
+      color: #1F2937;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .cs-input:focus {
+      border-color: #159B91;
+      box-shadow: 0 0 0 3px rgba(21, 155, 145, 0.14);
+    }
+    .nav-item.is-active {
+      background-color: #123B50;
+      color: #FFFFFF;
+    }
+    .nav-item.is-active i {
+      color: #FFFFFF;
+    }
+    .app-view {
+      animation: fadeView 0.2s ease;
+    }
+    @keyframes fadeView {
+      from { opacity: 0.25; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F4F8FA] text-[#1F2937]">
+  <div id="appShell" class="flex-1 flex flex-col min-h-screen">
+    <!-- Top Emergency & Reference Strip -->
+    <div class="top-emergency-strip bg-[#123B50] text-slate-100 text-[11px] px-4 py-1.5 text-center">
+      Kết quả chỉ mang tính chất tham khảo và hỗ trợ sàng lọc, không thay thế chẩn đoán hoặc tư vấn của bác sĩ. Cấp cứu: gọi <strong>115</strong>.
+    </div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-40 bg-slate-900/40 hidden lg:hidden"></div>
+
+    <div class="flex-1 flex min-h-0">
+      <!-- Fixed Left Sidebar on Desktop / Slide-over on Mobile -->
+      <aside id="mainSidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 shrink-0 bg-white border-r border-[#E5EAF0] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+        <div class="p-4 space-y-5 overflow-y-auto">
+          <div class="flex items-center justify-between px-1">
+            <button type="button" onclick="navigateView('overview')" class="flex items-center gap-2.5 text-left">
+              <div class="w-9 h-9 rounded-xl bg-[#123B50] text-white flex items-center justify-center font-bold text-sm">
+                CS
+              </div>
+              <div>
+                <div class="text-sm font-bold text-[#123B50] leading-none">CardioScreen</div>
+                <div class="text-[11px] text-[#64748B] mt-0.5">Heart Screening</div>
+              </div>
+            </button>
+            <button type="button" onclick="closeMobileSidebar()" aria-label="Đóng menu" class="lg:hidden p-1.5 rounded-lg text-[#64748B] hover:bg-[#F4F8FA]">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <nav class="space-y-1 text-xs sm:text-sm font-medium" aria-label="Điều hướng chính">
+            <button type="button" data-view="overview" onclick="navigateView('overview')" class="nav-item is-active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Tổng quan</span>
+            </button>
+            <button type="button" data-view="assess" onclick="navigateView('assess')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="heart-pulse" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Sàng lọc tim mạch</span>
+            </button>
+            <button type="button" data-view="result" onclick="navigateView('result')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Kết quả sàng lọc</span>
+            </button>
+            <button type="button" data-view="profile" onclick="navigateView('profile')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="user-round" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Hồ sơ sức khỏe</span>
+            </button>
+            <button type="button" data-view="history" onclick="navigateView('history')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="history" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Lịch sử sàng lọc</span>
+            </button>
+            <button type="button" data-view="statistics" onclick="navigateView('statistics')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Thống kê sức khỏe</span>
+            </button>
+            <button type="button" data-view="knowledge" onclick="navigateView('knowledge')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="book-open" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Kiến thức tim mạch</span>
+            </button>
+            <button type="button" data-view="settings" onclick="navigateView('settings')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="settings" class="w-4 h-4 text-[#159B91]"></i>
+              <span>Cài đặt</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="p-4 border-t border-[#E5EAF0] space-y-2">
+          <button id="sidebarAuthActionBtn" type="button" onclick="openAuthView('login')" class="w-full py-2 px-3 rounded-xl bg-[#159B91] hover:bg-[#117e76] text-white text-xs font-semibold transition">
+            Đăng nhập / Đăng ký
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header -->
+        <header class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#E5EAF0] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="openMobileSidebar()" aria-label="Mở menu" class="lg:hidden p-2 rounded-xl border border-[#E5EAF0] text-[#123B50] hover:bg-[#F4F8FA]">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="truncate">
+              <div id="headerGreeting" class="text-sm font-bold text-[#123B50] truncate">Xin chào</div>
+              <div id="headerSubstatus" class="text-[11px] text-[#64748B] truncate">CardioScreen · Sẵn sàng hỗ trợ sàng lọc</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" onclick="navigateView('knowledge')" aria-label="Thông báo & kiến thức" class="p-2 rounded-xl border border-[#E5EAF0] text-[#123B50] hover:bg-[#F4F8FA] transition">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="navigateView('profile')" class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] hover:bg-slate-100 transition">
+              <span id="headerAvatarCircle" class="w-6 h-6 rounded-full bg-[#123B50] text-white text-[11px] font-bold flex items-center justify-center">K</span>
+              <span id="headerUserLabel" class="text-xs font-semibold text-[#123B50] max-w-[140px] truncate">Khách</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Toast Banner -->
+        <div id="globalToast" class="hidden mx-4 sm:mx-6 mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border"></div>
+
+        <!-- Page Sections Injected Here -->
+        <main class="flex-1 p-4 sm:p-6 space-y-6">
+          {{ sections.overview | safe }}
+          {{ sections.assess | safe }}
+          {{ sections.result | safe }}
+          {{ sections.history | safe }}
+          {{ sections.statistics | safe }}
+          {{ sections.profile | safe }}
+          {{ sections.knowledge | safe }}
+          {{ sections.settings | safe }}
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-[#E5EAF0] px-4 sm:px-6 py-4 text-xs text-[#64748B] flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div><strong>CardioScreen</strong> – Heart Health Screening System. Kết quả chỉ mang tính chất tham khảo và hỗ trợ sàng lọc, không thay thế chẩn đoán hoặc tư vấn của bác sĩ.</div>
+          <div>13 đặc trưng: <code class="font-mono text-[11px]">age..thal</code></div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standalone Auth View Outside #appShell -->
+  {{ sections.auth_view | safe }}
+
+  <script>
+    const STORAGE_KEY = 'cardioscreen_v1_state';
+    const FEATURE_META = [
+      { key: 'age', label: 'Tuổi', unit: 'năm', type: 'number', min: 1, max: 120 },
+      { key: 'sex', label: 'Giới tính', unit: '0/1', type: 'select', map: { '0': '0 — Nữ', '1': '1 — Nam' } },
+      { key: 'cp', label: 'Loại đau ngực', unit: 'mã 0–3', type: 'select', map: { '0': '0 — Không triệu chứng', '1': '1 — Không điển hình', '2': '2 — Không do đau thắt ngực', '3': '3 — Đau thắt ngực điển hình' } },
+      { key: 'trestbps', label: 'Huyết áp khi nghỉ', unit: 'mmHg', type: 'number', min: 50, max: 260 },
+      { key: 'chol', label: 'Cholesterol', unit: 'mg/dL', type: 'number', min: 80, max: 700 },
+      { key: 'fbs', label: 'Đường huyết lúc đói', unit: '0/1', type: 'select', map: { '0': '0 — ≤ 120 mg/dL', '1': '1 — > 120 mg/dL' } },
+      { key: 'restecg', label: 'Điện tâm đồ lúc nghỉ', unit: 'mã 0–2', type: 'select', map: { '0': '0 — Phì đại thất trái', '1': '1 — Bình thường', '2': '2 — Bất thường ST-T' } },
+      { key: 'thalach', label: 'Nhịp tim tối đa', unit: 'bpm', type: 'number', min: 40, max: 240 },
+      { key: 'exang', label: 'Đau ngực khi gắng sức', unit: '0/1', type: 'select', map: { '0': '0 — Không', '1': '1 — Có' } },
+      { key: 'oldpeak', label: 'Oldpeak', unit: 'mm', type: 'number', min: 0, max: 10 },
+      { key: 'slope', label: 'Độ dốc ST', unit: 'mã 0–2', type: 'select', map: { '0': '0 — Dốc xuống', '1': '1 — Phẳng', '2': '2 — Dốc lên' } },
+      { key: 'ca', label: 'Số mạch máu chính', unit: '0–3', type: 'select', map: { '0': '0', '1': '1', '2': '2', '3': '3' } },
+      { key: 'thal', label: 'Thal', unit: 'mã 0–3', type: 'select', map: { '0': '0 — Không xác định', '1': '1 — Cố định', '2': '2 — Bình thường', '3': '3 — Có thể đảo ngược' } }
+    ];
+
+    const KNOWLEDGE_ARTICLES = [
+      {
+        id: 'k1',
+        category: 'Tổng quan về bệnh tim mạch',
+        title: 'Tổng quan sàng lọc nguy cơ bệnh tim mạch',
+        summary: 'Sàng lọc hỗ trợ nhận diện sớm các yếu tố liên quan đến sức khỏe tim mạch nhưng không thay thế chẩn đoán lâm sàng.',
+        body: 'Bệnh lý tim mạch liên quan đến nhiều yếu tố lâm sàng và lối sống. Công cụ sàng lọc chỉ cung cấp thông tin tham khảo để bạn chủ động trao đổi với bác sĩ và thực hiện xét nghiệm hoặc thăm khám phù hợp.',
+        source: 'Tổ chức Y tế Thế giới (WHO) & tài liệu hướng dẫn sàng lọc tham khảo'
+      },
+      {
+        id: 'k2',
+        category: 'Các yếu tố nguy cơ',
+        title: 'Nhóm 13 đặc trưng lâm sàng trong biểu mẫu sàng lọc',
+        summary: 'Hiểu ý nghĩa từng biến số như age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca và thal.',
+        body: 'Bộ 13 đặc trưng bao gồm thông tin nhân khẩu học cơ bản, huyết áp khi nghỉ, cholesterol huyết thanh, đường huyết lúc đói, nhịp tim tối đa và các thông số điện tâm đồ/gắng sức. Việc nhập đúng đơn vị và mã hóa giúp kết quả truy xuất nhất quán.',
+        source: 'Tài liệu đặc tả hệ thống CardioScreen'
+      },
+      {
+        id: 'k3',
+        category: 'Dấu hiệu cảnh báo',
+        title: 'Khi nào cần tìm kiếm hỗ trợ y tế khẩn cấp?',
+        summary: 'Nhận biết các triệu chứng nguy hiểm như đau ngực dữ dội, khó thở hoặc ngất xỉu để đi khám hoặc gọi 115 kịp thời.',
+        body: 'Nếu bạn hoặc người xung quanh gặp đau hoặc tức nặng vùng ngực lan ra tay/cổ/hàm, khó thở đột ngột, chóng mặt nhiều hoặc ngất xỉu, hãy tìm kiếm trợ giúp y tế khẩn cấp ngay lập tức thay vì chờ kết quả trực tuyến.',
+        source: 'Hướng dẫn an toàn y tế cộng đồng'
+      },
+      {
+        id: 'k4',
+        category: 'Chế độ dinh dưỡng',
+        title: 'Nguyên tắc dinh dưỡng hỗ trợ sức khỏe tim mạch',
+        summary: 'Ưu tiên rau xanh, ngũ cốc nguyên hạt, chất béo lành mạnh và giảm lượng muối natri trong bữa ăn hằng ngày.',
+        body: 'Giảm thực phẩm chế biến sẵn nhiều muối, hạn chế chất béo bão hòa và bổ sung rau củ, trái cây, cá béo là nền tảng dinh dưỡng được khuyến nghị chung cho sức khỏe tim mạch.',
+        source: 'Khuyến nghị dinh dưỡng tim mạch tham khảo'
+      },
+      {
+        id: 'k5',
+        category: 'Hoạt động thể chất',
+        title: 'Duy trì vận động thể lực an toàn và đều đặn',
+        summary: 'Lựa chọn cường độ vận động phù hợp với thể trạng và tham khảo ý kiến bác sĩ nếu có bệnh nền.',
+        body: 'Vận động đều đặn giúp cải thiện thể lực và chỉ số chuyển hóa. Người có bệnh lý tim mạch hoặc triệu chứng khi gắng sức nên trao đổi với bác sĩ trước khi tăng cường độ tập luyện.',
+        source: 'Hướng dẫn vận động sức khỏe tham khảo'
+      },
+      {
+        id: 'k6',
+        category: 'Phòng ngừa bệnh tim mạch',
+        title: 'Theo dõi định kỳ & quản lý hồ sơ sức khỏe cá nhân',
+        summary: 'Ghi chép lịch sử đo chỉ số và khám định kỳ giúp theo dõi sự thay đổi theo thời gian.',
+        body: 'Lưu trữ lịch sử sàng lọc theo từng tài khoản giúp bạn dễ đối chiếu các lần đo trước đó và cung cấp thông tin có hệ thống khi đi khám sức khỏe định kỳ.',
+        source: 'Tài liệu vận hành hệ thống CardioScreen'
+      }
+    ];
+
+    let appState = loadInitialState();
+    let currentStep = 1;
+    let activeResultRecord = null;
+    let chartInstances = {};
+
+    function defaultState() {
+      return {
+        currentView: 'overview',
+        authMode: 'login',
+        sessionUser: null,
+        users: [],
+        profilesByUser: {},
+        historyByUser: {},
+        prefsByUser: {},
+        runtimeConfig: {
+          flaskPredictUrl: '/api/predict',
+          supabaseUrl: '',
+          supabaseAnonKey: ''
+        }
+      };
+    }
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed);
+      } catch (_) {
+        return defaultState();
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {}
+    }
+
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('globalToast');
+      if (!box) return;
+      const styles = {
+        success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+        error: 'bg-red-50 text-red-900 border-red-200',
+        info: 'bg-white text-[#123B50] border-[#E5EAF0]'
+      };
+      box.className = `mx-4 sm:mx-6 mt-4 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border ${styles[type] || styles.info}`;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    function openMobileSidebar() {
+      document.getElementById('mainSidebar')?.classList.remove('-translate-x-full');
+      document.getElementById('mobileBackdrop')?.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('mainSidebar')?.classList.add('-translate-x-full');
+      document.getElementById('mobileBackdrop')?.classList.add('hidden');
+    }
+
+    function openAuthView(mode = 'login') {
+      setAuthMode(mode);
+      navigateView('auth');
+    }
+
+    function requireAuthenticated(actionName) {
+      if (appState.sessionUser) return true;
+      showToast(`Vui lòng đăng nhập để ${actionName}. Dữ liệu được tách biệt theo từng tài khoản.`, 'info');
+      setAuthMode('login');
+      navigateView('auth');
+      return false;
+    }
+
+    function navigateView(viewName) {
+      const userOnlyViews = ['assess', 'profile', 'history', 'statistics', 'settings'];
+      if (userOnlyViews.includes(viewName) && !requireAuthenticated('truy cập chức năng này')) {
+        return;
+      }
+      appState.currentView = viewName;
+      persistState();
+
+      document.querySelectorAll('.app-view').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+      });
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-view') === viewName);
+      });
+
+      const isAuth = viewName === 'auth';
+      const appShell = document.getElementById('appShell');
+      if (appShell) {
+        appShell.classList.toggle('hidden', isAuth);
+      }
+      document.body.classList.toggle('is-auth-view', isAuth);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      closeMobileSidebar();
+      syncChromeUI();
+
+      if (viewName === 'overview') renderOverviewView();
+      if (viewName === 'assess') renderReviewGrid();
+      if (viewName === 'result') renderResultView();
+      if (viewName === 'history') renderHistoryView();
+      if (viewName === 'statistics') renderStatisticsView();
+      if (viewName === 'profile') populateProfileForm();
+      if (viewName === 'knowledge') renderKnowledgeCenter();
+      if (viewName === 'settings') populateSettingsView();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncChromeUI() {
+      const u = appState.sessionUser;
+      const greetEl = document.getElementById('headerGreeting');
+      const subEl = document.getElementById('headerSubstatus');
+      const avatarEl = document.getElementById('headerAvatarCircle');
+      const labelEl = document.getElementById('headerUserLabel');
+      const sideBtn = document.getElementById('sidebarAuthActionBtn');
+
+      if (u) {
+        const displayName = u.fullName || u.email;
+        if (greetEl) greetEl.textContent = `Xin chào, ${displayName}`;
+        if (subEl) subEl.textContent = `Tài khoản: ${u.email}`;
+        if (avatarEl) avatarEl.textContent = (displayName[0] || 'U').toUpperCase();
+        if (labelEl) labelEl.textContent = displayName;
+        if (sideBtn) {
+          sideBtn.textContent = 'Đăng xuất';
+          sideBtn.onclick = logoutCurrentAccount;
+        }
+      } else {
+        if (greetEl) greetEl.textContent = 'Xin chào · CardioScreen';
+        if (subEl) subEl.textContent = 'Chưa đăng nhập · Vui lòng đăng nhập để dùng tính năng cá nhân';
+        if (avatarEl) avatarEl.textContent = 'K';
+        if (labelEl) labelEl.textContent = 'Khách';
+        if (sideBtn) {
+          sideBtn.textContent = 'Đăng nhập / Đăng ký';
+          sideBtn.onclick = () => openAuthView('login');
+        }
+      }
+    }
+
+    function setAuthMode(mode) {
+      appState.authMode = mode;
+      const heading = document.getElementById('authHeading');
+      const sub = document.getElementById('authSubheading');
+      const nameRow = document.getElementById('authNameRow');
+      const passRow = document.getElementById('authPasswordRow');
+      const extraLogin = document.getElementById('authExtraLoginRow');
+      const submitBtn = document.getElementById('authSubmitButton');
+      const fb = document.getElementById('authFeedbackBox');
+      if (fb) fb.classList.add('hidden');
+
+      document.getElementById('authTabLogin')?.classList.toggle('bg-white', mode === 'login');
+      document.getElementById('authTabRegister')?.classList.toggle('bg-white', mode === 'register');
+      document.getElementById('authTabReset')?.classList.toggle('bg-white', mode === 'reset');
+
+      if (mode === 'register') {
+        if (heading) heading.textContent = 'Tạo tài khoản CardioScreen';
+        if (sub) sub.textContent = 'Đăng ký để lưu hồ sơ sức khỏe và lịch sử sàng lọc riêng tư.';
+        nameRow?.classList.remove('hidden');
+        passRow?.classList.remove('hidden');
+        extraLogin?.classList.add('hidden');
+        if (submitBtn) submitBtn.textContent = 'Đăng ký tài khoản';
+      } else if (mode === 'reset') {
+        if (heading) heading.textContent = 'Khôi phục mật khẩu';
+        if (sub) sub.textContent = 'Nhập địa chỉ email tài khoản để gửi hướng dẫn đặt lại mật khẩu.';
+        nameRow?.classList.add('hidden');
+        passRow?.classList.add('hidden');
+        extraLogin?.classList.add('hidden');
+        if (submitBtn) submitBtn.textContent = 'Gửi yêu cầu đặt lại mật khẩu';
+      } else {
+        if (heading) heading.textContent = 'Chào mừng trở lại';
+        if (sub) sub.textContent = 'Đăng nhập để truy cập hồ sơ sức khỏe và lịch sử sàng lọc của riêng bạn.';
+        nameRow?.classList.add('hidden');
+        passRow?.classList.remove('hidden');
+        extraLogin?.classList.remove('hidden');
+        if (submitBtn) submitBtn.textContent = 'Đăng nhập';
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('authPasswordInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function showAuthFeedback(msg, ok = false) {
+      const box = document.getElementById('authFeedbackBox');
+      if (!box) return;
+      box.className = ok
+        ? 'mt-4 rounded-xl p-3 text-xs font-medium border bg-emerald-50 text-emerald-900 border-emerald-200'
+        : 'mt-4 rounded-xl p-3 text-xs font-medium border bg-red-50 text-red-900 border-red-200';
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = (document.getElementById('authEmailInput')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('authPasswordInput')?.value || '';
+      const fullName = (document.getElementById('authFullName')?.value || '').trim();
+
+      if (!email || !email.includes('@')) {
+        showAuthFeedback('Vui lòng nhập địa chỉ email hợp lệ.', false);
+        return;
+      }
+
+      if (appState.authMode === 'reset') {
+        const exists = appState.users.some(u => u.email === email);
+        if (!exists) {
+          showAuthFeedback('Không tìm thấy tài khoản với email này trên hệ thống hiện tại.', false);
+          return;
+        }
+        showAuthFeedback(`Yêu cầu đặt lại mật khẩu cho ${email} đã được ghi nhận. Khi kết nối Supabase Auth, liên kết khôi phục sẽ được gửi tới hộp thư của bạn.`, true);
+        return;
+      }
+
+      if (password.length < 6) {
+        showAuthFeedback('Mật khẩu cần có ít nhất 6 ký tự.', false);
+        return;
+      }
+
+      if (appState.authMode === 'register') {
+        if (appState.users.some(u => u.email === email)) {
+          showAuthFeedback('Email này đã được đăng ký. Vui lòng chuyển sang tab Đăng nhập.', false);
+          return;
+        }
+        const newUser = {
+          id: `usr_${Date.now()}`,
+          email,
+          password,
+          fullName: fullName || email.split('@')[0]
+        };
+        appState.users.push(newUser);
+        appState.profilesByUser[newUser.id] = {
+          fullName: newUser.fullName,
+          email: newUser.email,
+          updatedAt: new Date().toLocaleString('vi-VN')
+        };
+        appState.historyByUser[newUser.id] = [];
+        appState.sessionUser = { id: newUser.id, email: newUser.email, fullName: newUser.fullName };
+        persistState();
+        showToast('Đăng ký tài khoản thành công.', 'success');
+        navigateView('overview');
+        return;
+      }
+
+      const found = appState.users.find(u => u.email === email && u.password === password);
+      if (!found) {
+        showAuthFeedback('Email hoặc mật khẩu không chính xác.', false);
+        return;
+      }
+      appState.sessionUser = { id: found.id, email: found.email, fullName: found.fullName };
+      persistState();
+      showToast(`Đăng nhập thành công (${found.email}).`, 'success');
+      navigateView('overview');
+    }
+
+    function handleGoogleAuthInfo() {
+      showAuthFeedback('Đăng nhập bằng Google cần bật provider Google trên Supabase Dashboard và cấu hình URL chuyển hướng hợp lệ.', false);
+    }
+
+    function logoutCurrentAccount() {
+      appState.sessionUser = null;
+      activeResultRecord = null;
+      persistState();
+      showToast('Đã đăng xuất khỏi tài khoản.', 'info');
+      navigateView('overview');
+    }
+
+    function pulseHeart3d() {
+      const svg = document.getElementById('heart3dSvg');
+      const st = document.getElementById('heart3dStatus');
+      if (!svg) return;
+      svg.style.transform = 'scale(1.07)';
+      if (st) st.textContent = 'Đang minh họa nhịp mô phỏng (không phải cảm biến thực)';
+      setTimeout(() => {
+        svg.style.transform = 'scale(1)';
+      }, 260);
+    }
+
+    function getUserHistory() {
+      if (!appState.sessionUser) return [];
+      return appState.historyByUser[appState.sessionUser.id] || [];
+    }
+
+    function getUserProfile() {
+      if (!appState.sessionUser) return null;
+      return appState.profilesByUser[appState.sessionUser.id] || null;
+    }
+
+    function renderOverviewView() {
+      const u = appState.sessionUser;
+      const badge = document.getElementById('overviewAccountBadge');
+      const lastTimeEl = document.getElementById('ovLastScreeningTime');
+      const lastResEl = document.getElementById('ovLastScreeningResult');
+      const lastScoreEl = document.getElementById('ovLastScreeningScore');
+      const totalEl = document.getElementById('ovTotalScreenings');
+      const profUpdEl = document.getElementById('ovProfileUpdated');
+      const recentBox = document.getElementById('overviewRecentList');
+      const chartEmpty = document.getElementById('overviewChartEmpty');
+      const chartWrap = document.getElementById('overviewChartWrap');
+
+      if (!u) {
+        if (badge) badge.textContent = 'Chưa đăng nhập · Không hiển thị dữ liệu cá nhân';
+        if (lastTimeEl) lastTimeEl.textContent = 'Chưa đăng nhập';
+        if (lastResEl) lastResEl.textContent = 'Chưa có dữ liệu';
+        if (lastScoreEl) lastScoreEl.textContent = 'Đăng nhập để xem dữ liệu của bạn';
+        if (totalEl) totalEl.textContent = '0 lần';
+        if (profUpdEl) profUpdEl.textContent = '--';
+        if (recentBox) {
+          recentBox.innerHTML = `<div class="rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] p-4 text-xs text-[#64748B]">Vui lòng đăng nhập để xem danh sách sàng lọc gần đây của tài khoản.</div>`;
+        }
+        chartEmpty?.classList.remove('hidden');
+        chartWrap?.classList.add('hidden');
+        return;
+      }
+
+      if (badge) badge.textContent = `Tài khoản: ${u.email}`;
+      const hist = getUserHistory();
+      const prof = getUserProfile();
+
+      if (totalEl) totalEl.textContent = `${hist.length} lần`;
+      if (profUpdEl) profUpdEl.textContent = prof?.updatedAt || 'Chưa cập nhật';
+
+      if (!hist.length) {
+        if (lastTimeEl) lastTimeEl.textContent = 'Chưa có dữ liệu';
+        if (lastResEl) lastResEl.textContent = 'Chưa có dữ liệu';
+        if (lastScoreEl) lastScoreEl.textContent = 'Hãy thực hiện sàng lọc đầu tiên';
+        if (recentBox) {
+          recentBox.innerHTML = `
+            <div class="rounded-xl bg-[#F4F8FA] border border-dashed border-[#E5EAF0] p-5 text-center space-y-2">
+              <div class="text-xs font-bold text-[#123B50]">Chưa có lần sàng lọc nào</div>
+              <p class="text-[11px] text-[#64748B]">Bắt đầu sàng lọc để lưu bản ghi đầu tiên vào tài khoản của bạn.</p>
+              <button type="button" onclick="navigateView('assess')" class="px-3.5 py-1.5 rounded-lg bg-[#159B91] text-white text-xs font-semibold">Thực hiện sàng lọc mới</button>
+            </div>`;
+        }
+        chartEmpty?.classList.remove('hidden');
+        chartWrap?.classList.add('hidden');
+        return;
+      }
+
+      const latest = hist[0];
+      if (lastTimeEl) lastTimeEl.textContent = latest.createdAt;
+      if (lastResEl) lastResEl.textContent = latest.predictionLabel;
+      if (lastScoreEl) lastScoreEl.textContent = latest.scoreText || 'Chưa có điểm xác suất hiệu chỉnh';
+
+      if (recentBox) {
+        recentBox.innerHTML = hist.slice(0, 4).map(item => `
+          <div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-[#123B50] truncate">${item.predictionLabel}</div>
+              <div class="text-[11px] text-[#64748B]">${item.createdAt} · #${item.id}</div>
+            </div>
+            <button type="button" onclick="openSavedRecordInResult('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#E5EAF0] text-[#123B50] font-semibold hover:bg-slate-50 shrink-0">
+              Xem chi tiết
+            </button>
+          </div>
+        `).join('');
+      }
+
+      chartEmpty?.classList.add('hidden');
+      chartWrap?.classList.remove('hidden');
+      drawOverviewMiniChart(hist.slice().reverse());
+    }
+
+    function drawOverviewMiniChart(chronologicalHist) {
+      const canvas = document.getElementById('overviewMiniChart');
+      if (!canvas || !window.Chart) return;
+      if (chartInstances.overviewMini) chartInstances.overviewMini.destroy();
+
+      chartInstances.overviewMini = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: chronologicalHist.map(r => r.createdAt),
+          datasets: [
+            {
+              label: 'Huyết áp nghỉ (trestbps, mmHg)',
+              data: chronologicalHist.map(r => Number(r.inputs.trestbps)),
+              borderColor: '#123B50',
+              backgroundColor: '#123B50',
+              tension: 0.25
+            },
+            {
+              label: 'Cholesterol (chol, mg/dL)',
+              data: chronologicalHist.map(r => Number(r.inputs.chol)),
+              borderColor: '#159B91',
+              backgroundColor: '#159B91',
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // Multi-step Screening Wizard
+    function goAssessStep(stepNum) {
+      if (stepNum > currentStep && !validateStepFields(currentStep)) return;
+      currentStep = stepNum;
+      syncStepUI();
+      if (stepNum === 4) renderReviewGrid();
+    }
+
+    function prevAssessStep() {
+      if (currentStep > 1) {
+        currentStep -= 1;
+        syncStepUI();
+      }
+    }
+
+    function nextAssessStep() {
+      if (!validateStepFields(currentStep)) return;
+      if (currentStep < 4) {
+        currentStep += 1;
+        syncStepUI();
+        if (currentStep === 4) renderReviewGrid();
+      }
+    }
+
+    function syncStepUI() {
+      const titles = {
+        1: 'Bước 1 / 4 · Thông tin cơ bản',
+        2: 'Bước 2 / 4 · Chỉ số sức khỏe',
+        3: 'Bước 3 / 4 · Chuyên môn',
+        4: 'Bước 4 / 4 · Rà soát & Gửi'
+      };
+      document.querySelectorAll('.assess-step').forEach((el, idx) => {
+        el.classList.toggle('hidden', idx + 1 !== currentStep);
+      });
+      const ind = document.getElementById('assessStepIndicator');
+      if (ind) ind.textContent = titles[currentStep] || '';
+      const bar = document.getElementById('assessProgressBar');
+      if (bar) bar.style.width = `${currentStep * 25}%`;
+
+      document.getElementById('assessPrevBtn')?.classList.toggle('hidden', currentStep === 1);
+      document.getElementById('assessNextBtn')?.classList.toggle('hidden', currentStep === 4);
+      document.getElementById('assessSubmitBtn')?.classList.toggle('hidden', currentStep !== 4);
+    }
+
+    function collect13Features() {
+      const data = {};
+      FEATURE_META.forEach(f => {
+        const el = document.getElementById(`in_${f.key}`);
+        data[f.key] = el ? el.value.trim() : '';
+      });
+      return data;
+    }
+
+    function showAssessErrors(errs) {
+      const box = document.getElementById('assessErrorsBox');
+      const list = document.getElementById('assessErrorsList');
+      if (!box || !list) return;
+      if (!errs.length) {
+        box.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = errs.map(e => `<li>${e}</li>`).join('');
+      box.classList.remove('hidden');
+    }
+
+    function validateStepFields(step) {
+      const d = collect13Features();
+      const errs = [];
+
+      const checkNum = (key, label, min, max) => {
+        const raw = d[key];
+        const num = Number(raw);
+        if (raw === '' || Number.isNaN(num) || num < min || num > max) {
+          errs.push(`${label} (${key}) phải là số trong khoảng ${min} – ${max}.`);
+        }
+      };
+
+      const checkSelect = (key, label) => {
+        if (d[key] === '') errs.push(`Vui lòng chọn giá trị cho ${label} (${key}).`);
+      };
+
+      if (step === 1) {
+        checkNum('age', 'Tuổi', 1, 120);
+        checkSelect('sex', 'Giới tính');
+      } else if (step === 2) {
+        checkNum('trestbps', 'Huyết áp khi nghỉ ngơi', 50, 260);
+        checkNum('chol', 'Cholesterol huyết thanh', 80, 700);
+        checkSelect('fbs', 'Đường huyết lúc đói');
+        checkNum('thalach', 'Nhịp tim tối đa đạt được', 40, 240);
+      } else if (step === 3) {
+        checkSelect('cp', 'Loại đau ngực');
+        checkSelect('restecg', 'Điện tâm đồ lúc nghỉ');
+        checkSelect('exang', 'Đau thắt ngực do gắng sức');
+        checkNum('oldpeak', 'Oldpeak', 0, 10);
+        checkSelect('slope', 'Độ dốc đoạn ST');
+        checkSelect('ca', 'Số mạch máu chính');
+        checkSelect('thal', 'Chỉ số Thalassemia');
+      }
+
+      showAssessErrors(errs);
+      return errs.length === 0;
+    }
+
+    function validateAll13Features(d) {
+      const errs = [];
+      const numChecks = [
+        ['age', 'Tuổi', 1, 120],
+        ['trestbps', 'Huyết áp khi nghỉ ngơi', 50, 260],
+        ['chol', 'Cholesterol huyết thanh', 80, 700],
+        ['thalach', 'Nhịp tim tối đa đạt được', 40, 240],
+        ['oldpeak', 'Oldpeak', 0, 10]
+      ];
+      numChecks.forEach(([k, lbl, lo, hi]) => {
+        const n = Number(d[k]);
+        if (d[k] === '' || Number.isNaN(n) || n < lo || n > hi) {
+          errs.push(`${lbl} (${k}) phải nằm trong khoảng ${lo} – ${hi}.`);
+        }
+      });
+      ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal'].forEach(k => {
+        const meta = FEATURE_META.find(x => x.key === k);
+        if (d[k] === '') errs.push(`Thiếu lựa chọn cho ${meta?.label || k} (${k}).`);
+      });
+      return errs;
+    }
+
+    function renderReviewGrid() {
+      const grid = document.getElementById('assessReviewGrid');
+      if (!grid) return;
+      const d = collect13Features();
+      grid.innerHTML = FEATURE_META.map(f => {
+        const val = d[f.key];
+        const disp = val === '' ? '<span class="text-red-600">Chưa nhập</span>' : (f.map ? f.map[val] : `${val} ${f.unit}`);
+        return `
+          <div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+            <div class="text-[11px] text-[#64748B]">${f.label} (<code class="font-mono">${f.key}</code>)</div>
+            <div class="font-bold text-[#123B50] mt-0.5">${disp}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitScreeningWizard(e) {
+      e.preventDefault();
+      if (!requireAuthenticated('thực hiện sàng lọc')) return;
+
+      const d = collect13Features();
+      const errs = validateAll13Features(d);
+      if (errs.length) {
+        showAssessErrors(errs);
+        showToast('Dữ liệu đầu vào chưa hợp lệ, không gửi yêu cầu sàng lọc.', 'error');
+        return;
+      }
+
+      const confirmed = document.getElementById('assessConfirmCheckbox')?.checked;
+      if (!confirmed) {
+        showAssessErrors(['Vui lòng tích chọn xác nhận thông số và lưu ý tham khảo y khoa trước khi gửi.']);
+        return;
+      }
+      showAssessErrors([]);
+
+      const orderedPayload = {};
+      FEATURE_META.forEach(f => {
+        orderedPayload[f.key] = Number(d[f.key]);
+      });
+
+      const endpoint = (appState.runtimeConfig?.flaskPredictUrl || '/api/predict').trim() || '/api/predict';
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderedPayload)
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const apiRes = await resp.json();
+
+        activeResultRecord = {
+          id: `scr_${Date.now()}`,
+          createdAt: new Date().toLocaleString('vi-VN'),
+          inputs: orderedPayload,
+          predictionLabel: apiRes.prediction_label || String(apiRes.prediction ?? 'Đã nhận phản hồi mô hình'),
+          statusLabel: apiRes.status_label || 'Đã phản hồi từ mô hình',
+          statusTone: apiRes.status_tone || 'neutral',
+          scoreText: apiRes.calibrated_probability_text || 'Không công bố điểm chưa hiệu chỉnh làm xác suất thực tế',
+          aiCommentary: apiRes.ai_commentary || '',
+          commentarySource: apiRes.commentary_source || '',
+          sourceNote: 'Kết quả phản hồi từ dịch vụ mô hình SVM cấu hình (heart_svm_bundle.pkl).'
+        };
+        navigateView('result');
+      } catch (err) {
+        showToast(`Lỗi kết nối dịch vụ mô hình ML (${err.message}). Không lưu kết quả giả vào lịch sử.`, 'error');
+      }
+    }
+
+    function renderResultView() {
+      const emptyBox = document.getElementById('resultEmptyState');
+      const activeBox = document.getElementById('resultActiveContent');
+      if (!activeResultRecord) {
+        emptyBox?.classList.remove('hidden');
+        activeBox?.classList.add('hidden');
+        return;
+      }
+      emptyBox?.classList.add('hidden');
+      activeBox?.classList.remove('hidden');
+
+      const r = activeResultRecord;
+      document.getElementById('resTimestamp').textContent = `Thời gian: ${r.createdAt}`;
+      document.getElementById('resPredictionHeading').textContent = r.predictionLabel;
+      document.getElementById('resMeaningText').textContent =
+        'Đầu ra mô hình Machine Learning phục vụ sàng lọc tham khảo ban đầu, cần bác sĩ diễn giải cùng thăm khám lâm sàng.';
+
+      const badge = document.getElementById('resStatusBadge');
+      const toneMap = {
+        low: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        mid: 'bg-amber-50 text-amber-800 border-amber-200',
+        high: 'bg-red-50 text-red-800 border-red-200',
+        neutral: 'bg-[#F4F8FA] text-[#123B50] border-[#E5EAF0]'
+      };
+      if (badge) {
+        badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${toneMap[r.statusTone] || toneMap.neutral}`;
+        badge.textContent = r.statusLabel;
+      }
+
+      document.getElementById('resScoreDisplay').textContent = r.scoreText;
+      document.getElementById('resSourceNote').textContent = r.sourceNote;
+
+      const grid = document.getElementById('resInputSummaryGrid');
+      if (grid) {
+        grid.innerHTML = FEATURE_META.map(f => {
+          const v = r.inputs[f.key];
+          const text = f.map ? f.map[String(v)] : `${v} ${f.unit}`;
+          return `<div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]"><div class="text-[11px] text-[#64748B]">${f.label} (${f.key})</div><div class="font-bold text-[#123B50] mt-0.5">${text}</div></div>`;
+        }).join('');
+      }
+
+      const aiEl = document.getElementById('resAiCommentary');
+      const srcEl = document.getElementById('resCommentarySource');
+
+      if (aiEl) {
+        aiEl.textContent =
+          r.aiCommentary ||
+          'Chưa có nhận xét cho bản ghi này. Vui lòng thực hiện sàng lọc mới để nhận diễn giải cập nhật.';
+      }
+      if (srcEl) {
+        srcEl.textContent = r.commentarySource || 'Nhận xét tham khảo';
+      }
+    }
+
+    function saveCurrentResultToHistory() {
+      if (!requireAuthenticated('lưu kết quả sàng lọc')) return;
+      if (!activeResultRecord) {
+        showToast('Không có kết quả nào để lưu.', 'error');
+        return;
+      }
+      const uid = appState.sessionUser.id;
+      appState.historyByUser[uid] = appState.historyByUser[uid] || [];
+      const alreadySaved = appState.historyByUser[uid].some(x => x.id === activeResultRecord.id);
+      if (!alreadySaved) {
+        appState.historyByUser[uid].unshift(activeResultRecord);
+        persistState();
+      }
+      showToast('Đã lưu lần sàng lọc vào lịch sử của tài khoản hiện tại.', 'success');
+    }
+
+    function openSavedRecordInResult(recordId) {
+      if (!requireAuthenticated('xem chi tiết bản ghi')) return;
+      const rec = getUserHistory().find(x => x.id === recordId);
+      if (!rec) return;
+      activeResultRecord = rec;
+      navigateView('result');
+    }
+
+    function renderHistoryView() {
+      if (!appState.sessionUser) return;
+      const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+      const fromDate = document.getElementById('historyFromDate')?.value || '';
+      const allRows = getUserHistory();
+
+      const filtered = allRows.filter(item => {
+        const matchesText = !q ||
+          item.id.toLowerCase().includes(q) ||
+          (item.predictionLabel || '').toLowerCase().includes(q) ||
+          JSON.stringify(item.inputs || {}).toLowerCase().includes(q);
+        const matchesDate = !fromDate || (item.createdAt || '').includes(fromDate);
+        return matchesText && matchesDate;
+      });
+
+      const emptyEl = document.getElementById('historyEmptyState');
+      const wrapEl = document.getElementById('historyContentWrap');
+
+      if (!filtered.length) {
+        emptyEl?.classList.remove('hidden');
+        wrapEl?.classList.add('hidden');
+        return;
+      }
+      emptyEl?.classList.add('hidden');
+      wrapEl?.classList.remove('hidden');
+
+      const tbody = document.getElementById('historyTableBody');
+      if (tbody) {
+        tbody.innerHTML = filtered.map(r => `
+          <tr>
+            <td class="py-3 pr-3 font-mono text-xs font-semibold text-[#123B50]">${r.id}</td>
+            <td class="py-3 px-3 text-[#64748B]">${r.createdAt}</td>
+            <td class="py-3 px-3 font-bold text-[#123B50]">${r.predictionLabel}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F8FA] border border-[#E5EAF0] text-[#123B50]">${r.statusLabel}</span></td>
+            <td class="py-3 pl-3 text-right space-x-2">
+              <button type="button" onclick="inspectHistoryRecord('${r.id}')" class="px-3 py-1 rounded-lg bg-[#F4F8FA] hover:bg-slate-100 border border-[#E5EAF0] text-xs font-semibold text-[#123B50]">Xem chi tiết</button>
+              <button type="button" onclick="confirmDeleteHistoryRecord('${r.id}')" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-semibold text-red-700">Xóa</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const tl = document.getElementById('historyTimelineList');
+      if (tl) {
+        tl.innerHTML = filtered.map(r => `
+          <li>
+            <div class="font-bold text-[#123B50]">${r.createdAt} — ${r.predictionLabel}</div>
+            <div class="text-xs text-[#64748B]">Mã: ${r.id} · Trạng thái: ${r.statusLabel}</div>
+          </li>
+        `).join('');
+      }
+    }
+
+    function inspectHistoryRecord(id) {
+      const rec = getUserHistory().find(x => x.id === id);
+      if (!rec) return;
+      const panel = document.getElementById('historyDetailPanel');
+      const title = document.getElementById('historyDetailTitle');
+      const body = document.getElementById('historyDetailBody');
+      if (!panel || !title || !body) return;
+      title.textContent = `Chi tiết lần sàng lọc ${rec.id} (${rec.createdAt}) — ${rec.predictionLabel}`;
+      body.innerHTML = FEATURE_META.map(f => {
+        const val = rec.inputs[f.key];
+        const disp = f.map ? f.map[String(val)] : `${val} ${f.unit}`;
+        return `<div class="p-2.5 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]"><div class="text-[11px] text-[#64748B]">${f.label} (${f.key})</div><div class="font-semibold text-[#123B50]">${disp}</div></div>`;
+      }).join('');
+      panel.classList.remove('hidden');
+    }
+
+    function closeHistoryDetail() {
+      document.getElementById('historyDetailPanel')?.classList.add('hidden');
+    }
+
+    function confirmDeleteHistoryRecord(id) {
+      if (!requireAuthenticated('xóa bản ghi')) return;
+      const ok = window.confirm('Bạn có chắc chắn muốn xóa bản ghi sàng lọc này không?');
+      if (!ok) return;
+      const uid = appState.sessionUser.id;
+      appState.historyByUser[uid] = (appState.historyByUser[uid] || []).filter(x => x.id !== id);
+      persistState();
+      closeHistoryDetail();
+      renderHistoryView();
+      showToast('Đã xóa bản ghi khỏi lịch sử.', 'success');
+    }
+
+    function renderStatisticsView() {
+      if (!appState.sessionUser) return;
+      const hist = getUserHistory();
+      const emptyEl = document.getElementById('statsEmptyState');
+      const gridEl = document.getElementById('statsChartsGrid');
+
+      if (!hist.length) {
+        emptyEl?.classList.remove('hidden');
+        gridEl?.classList.add('hidden');
+        return;
+      }
+      emptyEl?.classList.add('hidden');
+      gridEl?.classList.remove('hidden');
+
+      const ordered = hist.slice().reverse();
+      const countByDate = {};
+      ordered.forEach(r => {
+        const dayKey = (r.createdAt || '').split(',')[0] || r.createdAt;
+        countByDate[dayKey] = (countByDate[dayKey] || 0) + 1;
+      });
+
+      const outcomeCounts = {};
+      ordered.forEach(r => {
+        const k = r.predictionLabel || 'Không xác định';
+        outcomeCounts[k] = (outcomeCounts[k] || 0) + 1;
+      });
+
+      const makeChart = (key, canvasId, cfg) => {
+        const ctx = document.getElementById(canvasId);
+        if (!ctx || !window.Chart) return;
+        if (chartInstances[key]) chartInstances[key].destroy();
+        chartInstances[key] = new Chart(ctx, cfg);
+      };
+
+      makeChart('count', 'chartScreeningCount', {
+        type: 'bar',
+        data: {
+          labels: Object.keys(countByDate),
+          datasets: [{ label: 'Số lần sàng lọc', data: Object.values(countByDate), backgroundColor: '#159B91', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      makeChart('bp', 'chartBpTrend', {
+        type: 'line',
+        data: {
+          labels: ordered.map(r => r.createdAt),
+          datasets: [{ label: 'trestbps (mmHg)', data: ordered.map(r => Number(r.inputs.trestbps)), borderColor: '#123B50', tension: 0.25 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      makeChart('chol', 'chartCholTrend', {
+        type: 'line',
+        data: {
+          labels: ordered.map(r => r.createdAt),
+          datasets: [{ label: 'chol (mg/dL)', data: ordered.map(r => Number(r.inputs.chol)), borderColor: '#159B91', tension: 0.25 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      makeChart('outcome', 'chartOutcomeDist', {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(outcomeCounts),
+          datasets: [{ data: Object.values(outcomeCounts), backgroundColor: ['#123B50', '#159B91', '#64748B', '#0f766e'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function recalcProfileBmi() {
+      const h = Number(document.getElementById('prof_height')?.value);
+      const w = Number(document.getElementById('prof_weight')?.value);
+      const out = document.getElementById('prof_bmi');
+      if (!out) return;
+      if (h > 0 && w > 0) {
+        const bmi = w / Math.pow(h / 100, 2);
+        out.value = `${bmi.toFixed(1)} kg/m²`;
+      } else {
+        out.value = '';
+      }
+    }
+
+    function populateProfileForm() {
+      const u = appState.sessionUser;
+      if (!u) return;
+      const p = appState.profilesByUser[u.id] || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setVal('prof_full_name', p.fullName || u.fullName);
+      setVal('prof_dob', p.dateOfBirth);
+      setVal('prof_gender', p.gender);
+      setVal('prof_email', u.email);
+      setVal('prof_phone', p.phone);
+      setVal('prof_height', p.height);
+      setVal('prof_weight', p.weight);
+      setVal('prof_med_history', p.medicalHistory);
+      setVal('prof_fam_history', p.familyHistory);
+      setVal('prof_conditions', p.conditions);
+      setVal('prof_smoking', p.smoking || 'Không');
+      setVal('prof_alcohol', p.alcohol || 'Không');
+      setVal('prof_activity', p.activity || 'Vừa phải');
+      recalcProfileBmi();
+    }
+
+    function savePatientProfile(e) {
+      e.preventDefault();
+      if (!requireAuthenticated('lưu hồ sơ sức khỏe')) return;
+      const alertBox = document.getElementById('profileAlertBox');
+      const fullName = (document.getElementById('prof_full_name')?.value || '').trim();
+      const phone = (document.getElementById('prof_phone')?.value || '').trim();
+
+      if (!fullName) {
+        if (alertBox) {
+          alertBox.className = 'rounded-2xl p-4 text-xs sm:text-sm font-medium border bg-red-50 text-red-900 border-red-200';
+          alertBox.textContent = 'Họ tên không được để trống.';
+          alertBox.classList.remove('hidden');
+        }
+        return;
+      }
+      if (phone && !/^[0-9+\-\s]{7,15}$/.test(phone)) {
+        if (alertBox) {
+          alertBox.className = 'rounded-2xl p-4 text-xs sm:text-sm font-medium border bg-red-50 text-red-900 border-red-200';
+          alertBox.textContent = 'Số điện thoại chưa đúng định dạng.';
+          alertBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const uid = appState.sessionUser.id;
+      const profileRecord = {
+        id: uid,
+        fullName,
+        email: appState.sessionUser.email,
+        dateOfBirth: document.getElementById('prof_dob')?.value || '',
+        gender: document.getElementById('prof_gender')?.value || '',
+        phone,
+        height: document.getElementById('prof_height')?.value || '',
+        weight: document.getElementById('prof_weight')?.value || '',
+        medicalHistory: document.getElementById('prof_med_history')?.value || '',
+        familyHistory: document.getElementById('prof_fam_history')?.value || '',
+        conditions: document.getElementById('prof_conditions')?.value || '',
+        smoking: document.getElementById('prof_smoking')?.value || 'Không',
+        alcohol: document.getElementById('prof_alcohol')?.value || 'Không',
+        activity: document.getElementById('prof_activity')?.value || 'Vừa phải',
+        updatedAt: new Date().toLocaleString('vi-VN')
+      };
+
+      appState.profilesByUser[uid] = profileRecord;
+      appState.sessionUser.fullName = fullName;
+      const uObj = appState.users.find(x => x.id === uid);
+      if (uObj) uObj.fullName = fullName;
+      persistState();
+      syncChromeUI();
+
+      if (alertBox) {
+        alertBox.className = 'rounded-2xl p-4 text-xs sm:text-sm font-medium border bg-emerald-50 text-emerald-900 border-emerald-200';
+        alertBox.textContent = `Đã lưu hồ sơ sức khỏe cá nhân (${profileRecord.updatedAt}).`;
+        alertBox.classList.remove('hidden');
+      }
+    }
+
+    function renderKnowledgeCenter() {
+      const q = (document.getElementById('knowledgeSearch')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('knowledgeCategoryFilter')?.value || 'all';
+      const grid = document.getElementById('knowledgeArticlesGrid');
+      if (!grid) return;
+
+      const list = KNOWLEDGE_ARTICLES.filter(a => {
+        const matchCat = cat === 'all' || a.category === cat;
+        const matchText = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.category.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-[#E5EAF0] p-6 text-center text-xs sm:text-sm text-[#64748B]">Không tìm thấy bài viết phù hợp.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(a => `
+        <article class="bg-white rounded-2xl border border-[#E5EAF0] p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold text-[#159B91]">${a.category}</span>
+            <h2 class="text-base font-bold text-[#123B50] mt-1">${a.title}</h2>
+            <p class="text-xs text-[#64748B] mt-2 leading-relaxed">${a.summary}</p>
+          </div>
+          <button type="button" onclick="openKnowledgeArticle('${a.id}')" class="self-start text-xs font-bold text-[#123B50] hover:text-[#159B91]">
+            Xem chi tiết →
+          </button>
+        </article>
+      `).join('');
+    }
+
+    function openKnowledgeArticle(id) {
+      const art = KNOWLEDGE_ARTICLES.find(x => x.id === id);
+      if (!art) return;
+      const reader = document.getElementById('knowledgeArticleReader');
+      if (!reader) return;
+      document.getElementById('readerCategoryBadge').textContent = art.category;
+      document.getElementById('readerTitle').textContent = art.title;
+      document.getElementById('readerBody').textContent = art.body;
+      document.getElementById('readerSource').textContent = art.source;
+
+      const related = KNOWLEDGE_ARTICLES.filter(x => x.id !== art.id && x.category === art.category);
+      const fallbackRel = related.length ? related : KNOWLEDGE_ARTICLES.filter(x => x.id !== art.id).slice(0, 2);
+      document.getElementById('readerRelatedList').innerHTML = fallbackRel.map(r => `
+        <button type="button" onclick="openKnowledgeArticle('${r.id}')" class="px-3 py-1.5 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] text-xs font-semibold text-[#123B50] hover:bg-slate-100">
+          ${r.title}
+        </button>
+      `).join('');
+
+      reader.classList.remove('hidden');
+      reader.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeKnowledgeReader() {
+      document.getElementById('knowledgeArticleReader')?.classList.add('hidden');
+    }
+
+    function populateSettingsView() {
+      const u = appState.sessionUser;
+      document.getElementById('setAccountName').textContent = u ? (u.fullName || u.email) : 'Chưa đăng nhập';
+      document.getElementById('setAccountEmail').textContent = u ? u.email : '--';
+      document.getElementById('setAccountStatus').textContent = u ? 'Đã đăng nhập' : 'Khách';
+      const prefs = (u && appState.prefsByUser[u.id]) || {};
+      const nEl = document.getElementById('setNotifyReminder');
+      const pEl = document.getElementById('setPrivacyMask');
+      if (nEl) nEl.checked = Boolean(prefs.notifyReminder);
+      if (pEl) pEl.checked = Boolean(prefs.privacyMask);
+    }
+
+    function savePreferences() {
+      if (!requireAuthenticated('lưu tùy chọn')) return;
+      const uid = appState.sessionUser.id;
+      appState.prefsByUser[uid] = {
+        notifyReminder: Boolean(document.getElementById('setNotifyReminder')?.checked),
+        privacyMask: Boolean(document.getElementById('setPrivacyMask')?.checked)
+      };
+      persistState();
+      showToast('Đã lưu tùy chọn cài đặt.', 'success');
+    }
+
+    function handleChangePassword(e) {
+      e.preventDefault();
+      if (!requireAuthenticated('đổi mật khẩu')) return;
+      const cur = document.getElementById('setCurrentPass')?.value || '';
+      const nxt = document.getElementById('setNewPass')?.value || '';
+      const uObj = appState.users.find(x => x.id === appState.sessionUser.id);
+      if (!uObj || uObj.password !== cur) {
+        showToast('Mật khẩu hiện tại không đúng.', 'error');
+        return;
+      }
+      if (nxt.length < 6) {
+        showToast('Mật khẩu mới cần có ít nhất 6 ký tự.', 'error');
+        return;
+      }
+      uObj.password = nxt;
+      persistState();
+      document.getElementById('setCurrentPass').value = '';
+      document.getElementById('setNewPass').value = '';
+      showToast('Đã cập nhật mật khẩu thành công.', 'success');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      syncStepUI();
+      const startView = appState.currentView || 'overview';
+      navigateView(startView);
+      const appShell = document.getElementById('appShell');
+      if (appShell) {
+        appShell.classList.toggle('hidden', startView === 'auth');
+      }
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

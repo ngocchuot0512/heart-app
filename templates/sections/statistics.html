@@ -1,0 +1,43 @@
+<section id="view-statistics" class="app-view hidden space-y-6">
+  <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+    <span class="text-xs font-semibold uppercase tracking-wider text-[#159B91]">Healthcare Analytics Dashboard</span>
+    <h1 class="text-xl sm:text-2xl font-bold text-[#123B50] mt-0.5">Thống kê sức khỏe</h1>
+    <p class="text-xs sm:text-sm text-[#64748B] mt-1">
+      Biểu đồ được dựng trực tiếp từ dữ liệu sàng lọc đã lưu thực tế của tài khoản hiện tại. Không tạo dự báo dài hạn 5 năm hoặc 10 năm.
+    </p>
+  </div>
+
+  <div id="statsEmptyState" class="bg-white rounded-2xl border border-[#E5EAF0] p-8 text-center shadow-sm">
+    <h2 class="text-base font-bold text-[#123B50]">Chưa đủ dữ liệu để thống kê</h2>
+    <p class="text-xs sm:text-sm text-[#64748B] mt-1">Hãy thực hiện và lưu ít nhất một lần sàng lọc để xem biểu đồ số lần sàng lọc, huyết áp, cholesterol và kết quả.</p>
+    <button type="button" onclick="navigateView('assess')" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#159B91] text-white text-xs sm:text-sm font-semibold">
+      <span>Thực hiện sàng lọc</span>
+    </button>
+  </div>
+
+  <div id="statsChartsGrid" class="hidden grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-[#123B50]">1. Số lần sàng lọc theo ngày thực hiện</h2>
+      <p class="text-[11px] text-[#64748B] mb-3">Đơn vị: số bản ghi · Khoảng thời gian: các ngày có dữ liệu đã lưu</p>
+      <div class="h-60"><canvas id="chartScreeningCount"></canvas></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-[#123B50]">2. Huyết áp khi nghỉ ngơi (trestbps) theo thời gian</h2>
+      <p class="text-[11px] text-[#64748B] mb-3">Đơn vị: mmHg · Khoảng thời gian: chuỗi lần sàng lọc đã lưu</p>
+      <div class="h-60"><canvas id="chartBpTrend"></canvas></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-[#123B50]">3. Cholesterol huyết thanh (chol) theo thời gian</h2>
+      <p class="text-[11px] text-[#64748B] mb-3">Đơn vị: mg/dL · Khoảng thời gian: chuỗi lần sàng lọc đã lưu</p>
+      <div class="h-60"><canvas id="chartCholTrend"></canvas></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-[#123B50]">4. Phân bố kết quả qua các lần sàng lọc</h2>
+      <p class="text-[11px] text-[#64748B] mb-3">Đơn vị: số lần sàng lọc · Chú thích theo nhãn kết quả đã lưu</p>
+      <div class="h-60"><canvas id="chartOutcomeDist"></canvas></div>
+    </div>
+  </div>
+</section>

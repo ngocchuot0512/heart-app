@@ -1,0 +1,244 @@
+<section id="view-overview" class="app-view space-y-6">
+  <!-- Hero & 3D Anatomical Heart Card -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+    <div class="lg:col-span-7 bg-white rounded-2xl border border-[#E5EAF0] p-6 sm:p-7 shadow-sm flex flex-col justify-between">
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F8FA] border border-[#E5EAF0] text-xs font-semibold text-[#159B91]">
+          <span class="w-2 h-2 rounded-full bg-[#159B91]"></span>
+          <span>CardioScreen · Heart Health Screening System</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#123B50] tracking-tight leading-tight">
+          Chủ động theo dõi, bảo vệ sức khỏe tim mạch.
+        </h1>
+        <p class="text-sm sm:text-base text-[#64748B] leading-relaxed max-w-2xl">
+          Hệ thống hỗ trợ sàng lọc nguy cơ bệnh tim mạch tham khảo dựa trên 13 đặc trưng lâm sàng chuẩn (<code class="text-xs bg-[#F4F8FA] px-1.5 py-0.5 rounded border border-[#E5EAF0] text-[#123B50]">age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal</code>), quản lý hồ sơ sức khỏe cá nhân và theo dõi lịch sử đánh giá theo từng tài khoản.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" onclick="navigateView('assess')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#159B91] hover:bg-[#117e76] text-white text-sm font-semibold transition shadow-sm">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <span>Thực hiện sàng lọc mới</span>
+          </button>
+          <button type="button" onclick="navigateView('knowledge')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F4F8FA] text-[#123B50] border border-[#E5EAF0] text-sm font-semibold transition">
+            <i data-lucide="book-open" class="w-4 h-4 text-[#159B91]"></i>
+            <span>Tìm hiểu thêm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quy trình 3 bước sử dụng ứng dụng -->
+      <div class="mt-6 pt-5 border-t border-[#E5EAF0] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+          <div class="font-bold text-[#123B50] mb-1">1. Đăng nhập tài khoản</div>
+          <p class="text-[#64748B] leading-relaxed">Tách biệt hoàn toàn hồ sơ cá nhân và lịch sử sàng lọc theo từng tài khoản.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+          <div class="font-bold text-[#123B50] mb-1">2. Nhập 13 đặc trưng</div>
+          <p class="text-[#64748B] leading-relaxed">Điền biểu mẫu nhiều bước có kiểm tra miền giá trị và rà soát trước khi gửi.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+          <div class="font-bold text-[#123B50] mb-1">3. Lưu &amp; xem thống kê</div>
+          <p class="text-[#64748B] leading-relaxed">Lưu bản ghi vào lịch sử và theo dõi biểu đồ từ dữ liệu đã lưu thực tế.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Anatomical Heart Visual Panel -->
+    <div class="lg:col-span-5 bg-white rounded-2xl border border-[#E5EAF0] p-6 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#159B91]">Điểm nhấn nhận diện giải phẫu</span>
+          <h2 class="text-base font-bold text-[#123B50]">Mô phỏng trái tim giải phẫu 3D</h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-[#F4F8FA] border border-[#E5EAF0] text-[11px] font-semibold text-[#123B50]">
+          SVG 3D Interactive
+        </span>
+      </div>
+
+      <div class="relative rounded-2xl bg-gradient-to-b from-[#F4F8FA] to-[#e9f2f6] border border-[#E5EAF0] p-4 flex items-center justify-center min-h-[250px] overflow-hidden">
+        <!-- Interactive 3D-shaded Anatomical Heart SVG -->
+        <svg id="heart3dSvg" viewBox="0 0 280 250" class="w-56 h-52 transition-transform duration-300 ease-out drop-shadow-md" role="img" aria-label="Hình minh họa trái tim giải phẫu 3D">
+          <defs>
+            <radialGradient id="heartBodyGrad" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#f87171" />
+              <stop offset="45%" stop-color="#dc2626" />
+              <stop offset="85%" stop-color="#991b1b" />
+              <stop offset="100%" stop-color="#450a0a" />
+            </radialGradient>
+            <linearGradient id="aortaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ef4444" />
+              <stop offset="60%" stop-color="#b91c1c" />
+              <stop offset="100%" stop-color="#7f1d1d" />
+            </linearGradient>
+            <linearGradient id="venaCavaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#123B50" />
+            </linearGradient>
+            <linearGradient id="pulmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0d9488" />
+              <stop offset="100%" stop-color="#115e59" />
+            </linearGradient>
+            <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#123B50" flood-opacity="0.18" />
+            </filter>
+          </defs>
+
+          <!-- Superior & Inferior Vena Cava -->
+          <path d="M92 22 h20 v58 h-20 z" fill="url(#venaCavaGrad)" rx="4" />
+          <path d="M92 184 h20 v36 h-20 z" fill="url(#venaCavaGrad)" />
+
+          <!-- Pulmonary Artery Trunk -->
+          <path d="M126 78 C126 45, 168 38, 194 46 L190 64 C170 58, 146 62, 144 84 Z" fill="url(#pulmGrad)" />
+          <path d="M126 74 C112 52, 86 48, 68 56 L74 71 C88 65, 108 68, 118 84 Z" fill="url(#pulmGrad)" />
+
+          <!-- Aortic Arch & Branches -->
+          <path d="M124 84 C118 32, 168 16, 186 58 L168 66 C158 40, 136 46, 140 86 Z" fill="url(#aortaGrad)" />
+          <rect x="132" y="14" width="10" height="24" rx="4" fill="url(#aortaGrad)" />
+          <rect x="148" y="10" width="10" height="26" rx="4" fill="url(#aortaGrad)" />
+          <rect x="164" y="16" width="10" height="24" rx="4" fill="url(#aortaGrad)" />
+
+          <!-- Main Heart Chamber Body -->
+          <path d="M140 72 C178 66, 214 94, 210 138 C206 178, 166 208, 138 222 C110 208, 72 178, 70 136 C68 94, 102 76, 140 72 Z"
+                fill="url(#heartBodyGrad)" filter="url(#softGlow)" />
+
+          <!-- Septum / Chamber Shading -->
+          <path d="M142 78 C148 122, 144 176, 138 220" stroke="#7f1d1d" stroke-width="3" fill="none" opacity="0.65" stroke-linecap="round" />
+
+          <!-- Coronary Vessels Highlight -->
+          <path d="M138 86 C154 106, 166 132, 174 166" stroke="#fecaca" stroke-width="2.4" fill="none" opacity="0.7" stroke-linecap="round" />
+          <path d="M156 122 C172 126, 184 136, 192 148" stroke="#fca5a5" stroke-width="1.8" fill="none" opacity="0.6" stroke-linecap="round" />
+          <path d="M132 94 C114 114, 102 138, 96 164" stroke="#fca5a5" stroke-width="1.8" fill="none" opacity="0.55" stroke-linecap="round" />
+
+          <!-- Specular Highlight -->
+          <ellipse cx="114" cy="106" rx="14" ry="22" transform="rotate(-18 114 106)" fill="#ffffff" opacity="0.16" />
+        </svg>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between gap-2 text-xs text-[#64748B]">
+        <span id="heart3dStatus" class="font-medium text-[#123B50]">Chế độ giải phẫu chuẩn · Sẵn sàng sàng lọc</span>
+        <button type="button" onclick="pulseHeart3d()" class="px-3 py-1.5 rounded-lg bg-[#F4F8FA] hover:bg-[#e6eff4] text-[#123B50] font-semibold border border-[#E5EAF0] transition">
+          Nhịp mô phỏng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khu vực 2: Health Overview (4 thẻ chỉ số bắt buộc: icon, tiêu đề, giá trị, mô tả) -->
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base sm:text-lg font-bold text-[#123B50]">Tổng quan sức khỏe tài khoản</h2>
+      <span id="overviewAccountBadge" class="text-xs font-medium text-[#64748B]">Chế độ khách (chưa đăng nhập)</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-[#E5EAF0] p-4 shadow-sm flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] flex items-center justify-center text-[#159B91] shrink-0">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-[#64748B]">Lần sàng lọc gần nhất</div>
+          <div id="ovLastScreeningTime" class="text-base font-bold text-[#123B50] mt-0.5 truncate">Chưa có dữ liệu</div>
+          <p class="text-[11px] text-[#64748B] mt-1">Thời điểm lưu bản ghi gần nhất của tài khoản</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E5EAF0] p-4 shadow-sm flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] flex items-center justify-center text-[#123B50] shrink-0">
+          <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-[#64748B]">Kết quả gần nhất</div>
+          <div id="ovLastScreeningResult" class="text-base font-bold text-[#123B50] mt-0.5 truncate">Chưa có dữ liệu</div>
+          <p id="ovLastScreeningScore" class="text-[11px] text-[#64748B] mt-1">Chỉ hiển thị kết quả đã lưu thực tế</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E5EAF0] p-4 shadow-sm flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] flex items-center justify-center text-[#159B91] shrink-0">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-[#64748B]">Tổng số lần sàng lọc</div>
+          <div id="ovTotalScreenings" class="text-base font-bold text-[#123B50] mt-0.5">0 lần</div>
+          <p class="text-[11px] text-[#64748B] mt-1">Số bản ghi thuộc tài khoản đang đăng nhập</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-[#E5EAF0] p-4 shadow-sm flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0] flex items-center justify-center text-[#123B50] shrink-0">
+          <i data-lucide="user-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-[#64748B]">Thời gian cập nhật hồ sơ</div>
+          <div id="ovProfileUpdated" class="text-base font-bold text-[#123B50] mt-0.5 truncate">Chưa cập nhật</div>
+          <p class="text-[11px] text-[#64748B] mt-1">Lần lưu hồ sơ sức khỏe cá nhân gần nhất</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khu vực 3 & 4: Health Statistics Preview + Recent Screening -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-[#123B50]">Biểu đồ lịch sử chỉ số thực tế</h3>
+          <p class="text-xs text-[#64748B]">Huyết áp lúc nghỉ (mmHg) &amp; Cholesterol (mg/dL) theo lần lưu</p>
+        </div>
+        <button type="button" onclick="navigateView('statistics')" class="text-xs font-semibold text-[#159B91] hover:underline">
+          Xem thống kê đầy đủ →
+        </button>
+      </div>
+      <div id="overviewChartEmpty" class="rounded-xl bg-[#F4F8FA] border border-dashed border-[#E5EAF0] p-8 text-center">
+        <p class="text-sm font-semibold text-[#123B50]">Chưa có dữ liệu sàng lọc thực tế cho tài khoản này</p>
+        <p class="text-xs text-[#64748B] mt-1">Thực hiện lần sàng lọc đầu tiên để biểu đồ hiển thị dữ liệu thật.</p>
+        <button type="button" onclick="navigateView('assess')" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#159B91] text-white text-xs font-semibold">
+          <span>Bắt đầu sàng lọc</span>
+        </button>
+      </div>
+      <div id="overviewChartWrap" class="hidden h-56">
+        <canvas id="overviewMiniChart"></canvas>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-bold text-[#123B50]">Sàng lọc gần đây</h3>
+          <button type="button" onclick="navigateView('history')" class="text-xs font-semibold text-[#159B91] hover:underline">
+            Tất cả →
+          </button>
+        </div>
+        <div id="overviewRecentList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khu vực 5: Health Education Featured -->
+  <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      <div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[#159B91]">Kiến thức sức khỏe tim mạch</span>
+        <h3 class="text-base sm:text-lg font-bold text-[#123B50]">Bài viết tham khảo nổi bật</h3>
+      </div>
+      <button type="button" onclick="navigateView('knowledge')" class="text-xs font-semibold text-[#159B91] hover:underline self-start sm:self-auto">
+        Mở trung tâm kiến thức →
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+      <div class="p-4 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+        <div class="font-bold text-[#123B50] text-sm mb-1">Hiểu đúng về huyết áp &amp; mỡ máu</div>
+        <p class="text-[#64748B] leading-relaxed">Theo dõi huyết áp lúc nghỉ (<code class="text-[#123B50]">trestbps</code>) và cholesterol toàn phần (<code class="text-[#123B50]">chol</code>) giúp nhận diện sớm yếu tố nguy cơ chuyển hóa.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+        <div class="font-bold text-[#123B50] text-sm mb-1">Đánh giá gắng sức &amp; điện tâm đồ</div>
+        <p class="text-[#64748B] leading-relaxed">Các thông số <code class="text-[#123B50]">thalach</code>, <code class="text-[#123B50]">oldpeak</code>, <code class="text-[#123B50]">exang</code> và <code class="text-[#123B50]">restecg</code> cần được bác sĩ chuyên khoa đối chiếu cùng thăm khám trực tiếp.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-[#F4F8FA] border border-[#E5EAF0]">
+        <div class="font-bold text-[#123B50] text-sm mb-1">Dấu hiệu cần hỗ trợ y tế khẩn cấp</div>
+        <p class="text-[#64748B] leading-relaxed">Nếu có đau thắt ngực dữ dội, khó thở, vã mồ hôi lạnh hoặc ngất xỉu, hãy tìm trợ giúp y tế khẩn cấp hoặc gọi cấp cứu (115) ngay lập tức.</p>
+      </div>
+    </div>
+  </div>
+</section>

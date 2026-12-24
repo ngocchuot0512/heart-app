@@ -1,0 +1,53 @@
+<section id="view-settings" class="app-view hidden space-y-6">
+  <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+    <span class="text-xs font-semibold uppercase tracking-wider text-[#159B91]">Account &amp; System Preferences</span>
+    <h1 class="text-xl sm:text-2xl font-bold text-[#123B50] mt-0.5">Cài đặt</h1>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Thông tin tài khoản -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-base font-bold text-[#123B50]">Thông tin tài khoản</h2>
+      <div class="text-xs sm:text-sm space-y-1.5 text-[#64748B]">
+        <div>Họ tên: <strong id="setAccountName" class="text-[#123B50]">Chưa đăng nhập</strong></div>
+        <div>Email: <strong id="setAccountEmail" class="text-[#123B50]">--</strong></div>
+        <div>Trạng thái phiên: <strong id="setAccountStatus" class="text-[#123B50]">Khách</strong></div>
+      </div>
+    </div>
+
+    <!-- Thay đổi mật khẩu -->
+    <form onsubmit="handleChangePassword(event)" class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-base font-bold text-[#123B50]">Thay đổi mật khẩu</h2>
+      <input id="setCurrentPass" type="password" placeholder="Mật khẩu hiện tại" class="cs-input" />
+      <input id="setNewPass" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" class="cs-input" />
+      <button type="submit" class="px-4 py-2 rounded-xl bg-[#123B50] hover:bg-[#0d2b3b] text-white text-xs sm:text-sm font-semibold transition">
+        Cập nhật mật khẩu
+      </button>
+    </form>
+
+    <!-- Quản lý thông báo & Quyền riêng tư -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-base font-bold text-[#123B50]">Quản lý thông báo &amp; Quyền riêng tư</h2>
+      <label class="flex items-center justify-between gap-3 text-xs sm:text-sm text-[#123B50] cursor-pointer">
+        <span>Nhắc nhở kiểm tra sức khỏe định kỳ</span>
+        <input id="setNotifyReminder" type="checkbox" onchange="savePreferences()" class="rounded border-[#E5EAF0] text-[#159B91]" />
+      </label>
+      <label class="flex items-center justify-between gap-3 text-xs sm:text-sm text-[#123B50] cursor-pointer">
+        <span>Ẩn thông tin nhạy cảm khi xem nhanh trên màn hình</span>
+        <input id="setPrivacyMask" type="checkbox" onchange="savePreferences()" class="rounded border-[#E5EAF0] text-[#159B91]" />
+      </label>
+    </div>
+
+    <!-- Chính sách dữ liệu & Đăng xuất -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-[#123B50]">Chính sách dữ liệu &amp; Phiên làm việc</h2>
+      <p class="text-xs text-[#64748B] leading-relaxed">
+        Dữ liệu hồ sơ và lịch sử sàng lọc được cô lập theo tài khoản. Khi bật lại dự án Supabase (đám mây bệnh tim) và cấu hình khóa công khai (anon key), các thao tác xác thực và lưu trữ sẽ đồng bộ lên cơ sở dữ liệu. Không bao giờ đặt Service Role Key ở phía trình duyệt.
+      </p>
+      <button type="button" onclick="logoutCurrentAccount()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Đăng xuất</span>
+      </button>
+    </div>
+  </div>
+</section>

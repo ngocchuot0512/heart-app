@@ -9,7 +9,7 @@ LIMITS = {
     "oldpeak": (0.0, 7.0, "Oldpeak"),
 }
 CHOICES = {"sex": {0, 1}, "cp": {0, 1, 2, 3}, "fbs": {0, 1}, "restecg": {0, 1, 2},
-           "exang": {0, 1}, "slope": {0, 1, 2}, "ca": {0, 1, 2, 3, 4}, "thal": {0, 1, 2, 3}}
+           "exang": {0, 1}, "slope": {0, 1, 2}, "ca": {0, 1, 2, 3}, "thal": {0, 1, 2, 3}}
 REQUIRED = list(LIMITS) + list(CHOICES)
 
 

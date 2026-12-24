@@ -1,0 +1,130 @@
+<section id="view-profile" class="app-view hidden space-y-6">
+  <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm">
+    <span class="text-xs font-semibold uppercase tracking-wider text-[#159B91]">Medical Patient Profile · profiles</span>
+    <h1 class="text-xl sm:text-2xl font-bold text-[#123B50] mt-0.5">Hồ sơ sức khỏe cá nhân</h1>
+    <p class="text-xs sm:text-sm text-[#64748B] mt-1">
+      Thông tin hồ sơ cá nhân phục vụ quản lý sức khỏe và đồng bộ <code class="text-xs text-[#123B50]">profiles</code>; không tự động đưa thông tin ngoài bộ 13 đặc trưng vào mô hình dự đoán.
+    </p>
+  </div>
+
+  <div id="profileAlertBox" class="hidden rounded-2xl p-4 text-xs sm:text-sm font-medium border"></div>
+
+  <form id="patientProfileForm" onsubmit="savePatientProfile(event)" novalidate class="space-y-6">
+    <!-- A. Thông tin cá nhân -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-[#123B50] border-b border-[#E5EAF0] pb-2.5">A. Thông tin cá nhân</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label for="prof_full_name" class="block text-xs font-bold text-[#123B50] mb-1">Họ tên <span class="text-red-600">*</span></label>
+          <input id="prof_full_name" type="text" placeholder="Nguyễn Văn A" class="cs-input" />
+        </div>
+        <div class="field">
+          <label for="profileAge">Tuổi *</label>
+          <input
+            id="profileAge"
+            name="age"
+            type="number"
+            min="1"
+            max="120"
+            step="1"
+            placeholder="Ví dụ: 21"
+            required
+          />
+        </div>
+        <div>
+          <label for="prof_gender" class="block text-xs font-bold text-[#123B50] mb-1">Giới tính</label>
+          <select id="prof_gender" class="cs-input">
+            <option value="">-- Chọn --</option>
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div>
+          <label for="prof_email" class="block text-xs font-bold text-[#123B50] mb-1">Email</label>
+          <input id="prof_email" type="email" readonly class="cs-input bg-[#F4F8FA] text-[#64748B]" />
+        </div>
+        <div>
+          <label for="prof_phone" class="block text-xs font-bold text-[#123B50] mb-1">Số điện thoại</label>
+          <input id="prof_phone" type="tel" placeholder="0901234567" class="cs-input" />
+        </div>
+      </div>
+    </div>
+
+    <!-- B. Chỉ số cơ thể -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-[#123B50] border-b border-[#E5EAF0] pb-2.5">B. Chỉ số cơ thể</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="prof_height" class="block text-xs font-bold text-[#123B50] mb-1">Chiều cao (cm)</label>
+          <input id="prof_height" type="number" min="100" max="240" step="0.5" oninput="recalcProfileBmi()" placeholder="170" class="cs-input" />
+        </div>
+        <div>
+          <label for="prof_weight" class="block text-xs font-bold text-[#123B50] mb-1">Cân nặng (kg)</label>
+          <input id="prof_weight" type="number" min="25" max="300" step="0.5" oninput="recalcProfileBmi()" placeholder="68" class="cs-input" />
+        </div>
+        <div>
+          <label for="prof_bmi" class="block text-xs font-bold text-[#123B50] mb-1">BMI (kg/m² — tự tính)</label>
+          <input id="prof_bmi" type="text" readonly placeholder="--" class="cs-input bg-[#F4F8FA] font-bold text-[#123B50]" />
+        </div>
+      </div>
+    </div>
+
+    <!-- C. Tiền sử bệnh -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-[#123B50] border-b border-[#E5EAF0] pb-2.5">C. Tiền sử bệnh</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="prof_med_history" class="block text-xs font-bold text-[#123B50] mb-1">Tiền sử bệnh tim mạch cá nhân</label>
+          <textarea id="prof_med_history" rows="3" placeholder="Ghi rõ nếu có hoặc để trống..." class="cs-input"></textarea>
+        </div>
+        <div>
+          <label for="prof_fam_history" class="block text-xs font-bold text-[#123B50] mb-1">Tiền sử bệnh tim mạch gia đình</label>
+          <textarea id="prof_fam_history" rows="3" placeholder="Cha/mẹ/anh chị em ruột..." class="cs-input"></textarea>
+        </div>
+        <div>
+          <label for="prof_conditions" class="block text-xs font-bold text-[#123B50] mb-1">Các bệnh nền đã được khai báo</label>
+          <textarea id="prof_conditions" rows="3" placeholder="Tăng huyết áp, đái tháo đường, rối loạn lipid..." class="cs-input"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- D. Thói quen sinh hoạt -->
+    <div class="bg-white rounded-2xl border border-[#E5EAF0] p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-[#123B50] border-b border-[#E5EAF0] pb-2.5">D. Thói quen sinh hoạt</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="prof_smoking" class="block text-xs font-bold text-[#123B50] mb-1">Hút thuốc</label>
+          <select id="prof_smoking" class="cs-input">
+            <option value="Không">Không</option>
+            <option value="Đã từng hút">Đã từng hút</option>
+            <option value="Đang hút">Đang hút</option>
+          </select>
+        </div>
+        <div>
+          <label for="prof_alcohol" class="block text-xs font-bold text-[#123B50] mb-1">Sử dụng rượu bia</label>
+          <select id="prof_alcohol" class="cs-input">
+            <option value="Không">Không</option>
+            <option value="Thỉnh thoảng">Thỉnh thoảng</option>
+            <option value="Thường xuyên">Thường xuyên</option>
+          </select>
+        </div>
+        <div>
+          <label for="prof_activity" class="block text-xs font-bold text-[#123B50] mb-1">Mức độ vận động</label>
+          <select id="prof_activity" class="cs-input">
+            <option value="Ít vận động">Ít vận động</option>
+            <option value="Vừa phải">Vừa phải</option>
+            <option value="Thường xuyên">Thường xuyên</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#159B91] hover:bg-[#117e76] text-white text-sm font-semibold transition shadow-sm">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        <span>Lưu thông tin hồ sơ</span>
+      </button>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,209 @@
+<section id="view-auth" class="app-view hidden w-full bg-white">
+  <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2">
+    <!-- Left Column: Auth Form -->
+    <div class="bg-white px-6 py-8 sm:px-12 lg:px-16 xl:px-20 flex flex-col justify-between">
+      <div class="w-full max-w-md mx-auto">
+        <!-- Top Brand + Back to Home -->
+        <div class="flex items-center justify-between gap-4 mb-8">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#123B50] text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="heart-pulse" class="w-5 h-5 text-[#2DD4BF]"></i>
+            </div>
+            <div>
+              <div class="font-bold text-base leading-tight text-[#123B50]">CardioScreen</div>
+              <div class="text-xs text-[#64748B]">Heart Health Screening System</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="navigateView('overview')"
+            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#123B50] hover:text-[#159B91] transition"
+          >
+            <span>&larr;</span>
+            <span>Trang chủ</span>
+          </button>
+        </div>
+
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-3 rounded-xl bg-[#F4F8FA] p-1 border border-[#E5EAF0] mb-6 text-xs sm:text-sm font-semibold">
+          <button
+            type="button"
+            id="authTabLogin"
+            onclick="setAuthMode('login')"
+            class="py-2 px-3 rounded-lg bg-white text-[#123B50] shadow-sm transition"
+          >
+            Đăng nhập
+          </button>
+          <button
+            type="button"
+            id="authTabRegister"
+            onclick="setAuthMode('register')"
+            class="py-2 px-3 rounded-lg text-[#64748B] hover:text-[#123B50] transition"
+          >
+            Đăng ký
+          </button>
+          <button
+            type="button"
+            id="authTabReset"
+            onclick="setAuthMode('reset')"
+            class="py-2 px-3 rounded-lg text-[#64748B] hover:text-[#123B50] transition"
+          >
+            Quên mật khẩu
+          </button>
+        </div>
+
+        <!-- Heading & Subheading -->
+        <h1 id="authHeading" class="text-3xl font-bold tracking-tight text-[#0F293A]">
+          Chào mừng trở lại
+        </h1>
+        <p id="authSubheading" class="text-sm text-[#64748B] mt-2 leading-relaxed">
+          Đăng nhập để truy cập hồ sơ sức khỏe và lịch sử sàng lọc của riêng bạn.
+        </p>
+
+        <!-- Feedback Box -->
+        <div id="authFeedbackBox" class="hidden mt-4 rounded-xl p-3 text-xs font-medium border"></div>
+
+        <!-- Auth Form -->
+        <form id="authFormElement" onsubmit="handleAuthSubmit(event)" class="mt-6 space-y-4" novalidate>
+          <div id="authNameRow" class="hidden">
+            <label for="authFullName" class="block text-xs font-bold text-[#123B50] mb-1.5">Họ và tên</label>
+            <input id="authFullName" type="text" placeholder="Nguyễn Văn A" class="cs-input w-full" />
+          </div>
+
+          <div>
+            <label for="authEmailInput" class="block text-xs font-bold text-[#123B50] mb-1.5">Email</label>
+            <input id="authEmailInput" type="email" placeholder="ten@example.com" class="cs-input w-full" />
+          </div>
+
+          <div id="authPasswordRow">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="authPasswordInput" class="block text-xs font-bold text-[#123B50]">Mật khẩu</label>
+              <button
+                type="button"
+                onclick="togglePasswordVisibility()"
+                class="text-xs font-semibold text-[#159B91] hover:underline"
+              >
+                Hiện / Ẩn
+              </button>
+            </div>
+            <input id="authPasswordInput" type="password" placeholder="Ít nhất 6 ký tự" class="cs-input w-full" />
+          </div>
+
+          <div id="authExtraLoginRow" class="flex items-center justify-between text-xs pt-0.5">
+            <label class="inline-flex items-center gap-2 text-[#475569] cursor-pointer">
+              <input
+                id="authRememberMe"
+                type="checkbox"
+                checked
+                class="rounded border-[#CBD5E1] text-[#159B91] focus:ring-[#159B91]"
+              />
+              <span>Ghi nhớ phiên đăng nhập</span>
+            </label>
+            <button
+              type="button"
+              onclick="setAuthMode('reset')"
+              class="font-semibold text-[#159B91] hover:underline"
+            >
+              Quên mật khẩu?
+            </button>
+          </div>
+
+          <button
+            id="authSubmitButton"
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-[#159B91] hover:bg-[#117e76] text-white text-sm font-semibold transition shadow-sm"
+          >
+            Đăng nhập
+          </button>
+
+          <div class="relative py-1 flex items-center justify-center">
+            <div class="border-t border-[#E5EAF0] w-full"></div>
+            <span class="px-3 text-[11px] font-medium uppercase tracking-wider text-[#94A3B8] bg-white">HOẶC</span>
+            <div class="border-t border-[#E5EAF0] w-full"></div>
+          </div>
+
+          <button
+            type="button"
+            onclick="handleGoogleAuthInfo()"
+            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#123B50] border border-[#E5EAF0] text-sm font-semibold transition flex items-center justify-center gap-2.5"
+          >
+            <i data-lucide="globe" class="w-4 h-4 text-[#159B91]"></i>
+            <span>Đăng nhập bằng Google (Supabase OAuth)</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Medical Disclaimer -->
+      <div class="w-full max-w-md mx-auto mt-10 pt-4 text-xs text-[#64748B]">
+        Kết quả chỉ mang tính chất tham khảo và hỗ trợ sàng lọc, không thay thế chẩn đoán hoặc tư vấn của bác sĩ.
+      </div>
+    </div>
+
+    <!-- Right Column: Medical Showcase -->
+    <div class="bg-[#0B3547] text-white px-6 py-10 sm:px-12 lg:px-14 flex flex-col justify-between">
+      <!-- Top Badges -->
+      <div class="flex items-center justify-between gap-3">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-teal-200">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#2DD4BF]"></i>
+          <span>Cô lập dữ liệu theo từng người dùng</span>
+        </span>
+        <span class="text-xs text-slate-300">CardioScreen v1.0</span>
+      </div>
+
+      <!-- Center ECG Card & Headline -->
+      <div class="my-auto py-8 max-w-xl mx-auto w-full">
+        <div class="rounded-2xl bg-[#104258]/90 border border-white/10 p-5 sm:p-6 shadow-lg">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-4">
+            <span>CARDIOVASCULAR SCREENING</span>
+            <span>13 Clinical Features</span>
+          </div>
+
+          <!-- ECG Wave SVG -->
+          <div class="rounded-xl bg-[#0B3345]/80 border border-white/5 px-3 py-4 mb-4 overflow-hidden">
+            <svg viewBox="0 0 600 110" class="w-full h-20 text-[#2DD4BF]" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="0" y1="55" x2="600" y2="55" stroke="currentColor" stroke-opacity="0.15" stroke-width="1.5" />
+              <polyline
+                points="0,55 95,55 112,55 122,46 132,55 144,55 154,65 168,14 182,92 194,42 204,55 235,55 255,36 278,36 296,55 415,55 432,55 442,47 452,55 464,55 474,64 488,20 502,86 514,45 524,55 600,55"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+
+          <!-- 3 Feature Mini-Cards -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
+            <div class="rounded-xl bg-[#0C3649] border border-white/10 px-2.5 py-3">
+              <div class="text-xs font-bold text-white">Hồ sơ</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">BMI &amp; Tiền sử</div>
+            </div>
+            <div class="rounded-xl bg-[#0C3649] border border-white/10 px-2.5 py-3">
+              <div class="text-xs font-bold text-white">Sàng lọc</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Đa bước 13 biến</div>
+            </div>
+            <div class="rounded-xl bg-[#0C3649] border border-white/10 px-2.5 py-3">
+              <div class="text-xs font-bold text-white">Thống kê</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Dữ liệu thực tế</div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-bold mt-7 tracking-tight text-white">
+          Empowering Better Heart Health
+        </h2>
+        <p class="text-sm text-slate-200 mt-2.5 leading-relaxed">
+          Theo dõi các chỉ số tim mạch, lưu giữ lịch sử sàng lọc cá nhân và chủ động trao đổi cùng bác sĩ khi cần thiết.
+        </p>
+      </div>
+
+      <!-- Bottom System Status -->
+      <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-300">
+        <p id="authConfigStatusText" class="leading-relaxed">
+          Đang chạy chế độ tài khoản cục bộ trên trình duyệt. Khi có Supabase URL &amp; Anon Key hợp lệ, hệ thống hỗ trợ đồng bộ qua Supabase Auth &amp; PostgreSQL.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
